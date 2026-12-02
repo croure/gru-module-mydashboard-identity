@@ -1,25 +1,24 @@
-<section class="page-bordered">
-	<div class="container p-sm-3">
-		<div id="form-check-account">
-			<h2 class="h2 main-color">Mon Paris: Gestion de mes comptes</h2>
-			<div class="row">
-				<div class="col-sm-12 col-md-7 mt-2 mb-3">
-					<div class="alert alert-warning p-3 mb-3" style="align-items: flex-start !important">
-						<i class="fa fa-exclamation-circle text-danger"></i>
-						<p class="font-weight-bold px-2">En raison d'un incident technique, votre d&eacute;marche ne peut aboutir.</p>
-					</div>
-				</div>
-			</div>
-			<div class="row">
-				<div class="col-sm-12 col-8">
-					<p>Prenez contact avec nos services en cliquant sur le bouton ci-dessous pour qu’une solution vous soit propos&eacute;e.</p>
-				</div>
-			</div>
-			<div class="row">
-				<div class="col mt-5">
-					<a href="https://sollicitations.paris.fr/ticketing/jsp/site/Portal.jsp?page=ticket&view=create&form=16" class="btn btn-primary btn-lg px-5" target="_blank">Contacter la ville</a>
-				</div>
-			</div>
-		</div>
-	</div>
-</section>
+<@cTpl>
+<@cSection class='page-bordered'>
+	<@cContainer class='p-sm-3'>
+		<@cBlock id='form-check-account'>
+			<@cTitle level=2 class='main-color'>Mon Paris: Gestion de mes comptes</@cTitle>
+			<@cRow>
+				<@cCol cols='sm-12 col-md-7' class='mt-2 mb-3'>
+					<@cAlert type='warning' title='En raison d’un incident technique, votre démarche ne peut aboutir.' />
+				</@cCol>
+			</@cRow>
+			<@cRow>
+				<@cCol cols='sm-12 col-8'>
+					<@cText>Prenez contact avec nos services en cliquant sur le bouton ci-dessous pour qu&rsquo;une solution vous soit propos&eacute;e.</@cText>
+				</@cCol>
+			</@cRow>
+			<@cRow>
+				<@cCol class='mt-5'>
+					<@cBtn href='https://sollicitations.paris.fr/ticketing/jsp/site/Portal.jsp?page=ticket&view=create&form=16' label='Contacter la ville' class='primary btn-lg px-5' params={ 'target': '_blank' } />
+				</@cCol>
+			</@cRow>
+		</@cBlock>
+	</@cContainer>
+</@cSection>
+</@cTpl>

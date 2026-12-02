@@ -1,12 +1,12 @@
-<div class="container p-sm-3">
-	<div id="form-check-account" class="row">
-		<div class="col-sm-12 col-md-8">
-			<h2 class="h1">Informations d'identité</h1>
-			<p>Prénoms: <b>${identity.firstname.value!''}</b></p>
-			<p>Nom: <b>${identity.lastName.value!''}</b></p>
-			<p>Nom d'usage: <b>${identity.preferredUsername.value!''}</b></p>
-			<p>Naissance: <b>${identity.birthdate.value!''}</b></p>
-			<a href="#" class="p-0 text-underline text-left">Modifier vos informations d'identité</a>
-		</div>
-	</div>
-</div>
+<@cContainer class='p-sm-3'>
+	<@cRow id='form-check-account'>
+		<@cCol cols='sm-12 col-md-8'>
+			<@cTitle level=2 class='h1'>Informations d'identité</@cTitle>
+			<@cText>Prénoms : <strong>${identity.firstname.value!''}</strong></@cText>
+			<@cText>Nom : <strong>${identity.lastName.value!''}</strong></@cText>
+			<@cText>Nom d'usage : <strong>${identity.preferredUsername.value!''}</strong></@cText>
+			<@cText>Naissance : <strong>${identity.birthdate.value!''}</strong></@cText>
+			<@cLink href='jsp/site/Portal.jsp?page=editIdentity' label='Modifier vos informations d’identité' class='p-0 text-decoration-underline text-start' />
+		</@cCol>
+	</@cRow>
+</@cContainer>

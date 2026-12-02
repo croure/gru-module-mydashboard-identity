@@ -1,434 +1,241 @@
+<@cTpl>
 <#include "include/certificate.html">
 <#include "include/franceconnect.html">
+<#include "/skin/plugins/address/modules/autocomplete/include/suggestPOI.html" />
+<#function isFcCertified attribute><#return (attribute.certifierCode!'') == 'fccertifier'></#function>
+<#function classCertificate attribute><#return isFcCertified( attribute )?then( 'form-control fc-certified', 'form-control' )></#function>
 <#assign needCompletion = false>
-<#if form_error?? && form_error.hasError()><@getErrorInfo form_error /></#if>
-<#assign classCol=''/>
-<#if needAttachmentCertification><#assign classCol='col-lg-8 offset-lg-2'/></#if>
-<@cBlock class='forms' class=classCol>
+<#assign homeUrl = 'jsp/site/Portal.jsp?page=mydashboard&panel=home&cat=all#home' />
+<#assign classCol = needAttachmentCertification?then( 'forms col-lg-8 offset-lg-2', 'forms' ) />
+<#-- Fields with a validation error -->
+<#assign errorFields = [] />
+<#list (errors![]) as error>
+	<#if error?has_content && error.fieldName??><#assign errorFields = errorFields + [ error.fieldName ] /></#if>
+</#list>
+<#function toComplete attribute fieldName><#return ( attribute.mandatory && !attribute.value?has_content ) || errorFields?seq_contains( fieldName )></#function>
+<@cBlock class=classCol>
+<#list (errors![]) as error><@cAlert type='danger' title=error.message! /></#list>
 <#if mandatory_informations_saved>
-		<@cTitle level=2>Compléter votre compte Mon Paris</@cTitle>
-		<@cAlert title='#i18n{module.mydashboard.identity.xpage.check_identity.messageInformationsCompletedSuccessfuly}' class='success' />
-		<script>
-			<#if service_url??>
-			location.href= '${(cleanUrl(service_url))!}';
-			<#else>
-			baseUrl= document.getElementsByTagName('base').length > 0 ? document.getElementsByTagName('base')[0].href : window.location.hostname +  window.location.pathname;
-			location.href= baseUrl+'jsp/site/Portal.jsp?page=mydashboard&panel=home&cat=all#home';
-			</#if>
-		</script>	 
-		<#assign serviceLinkUrl><#if service_url??>'${service_url!}'<#else>'jsp/site/Portal.jsp?page=mydashboard&panel=home&cat=all#home'</#if></#assign>
-		<@cLink href=serviceLinkUrl! class='btn btn-primary' label='#i18n{module.mydashboard.identity.xpage.check_identity.labelBackToService} ${service_name!"#i18n{module.mydashboard.identity.xpage.check_identity.labelBackToService.default}"}' />
+	<@cTitle level=2>Compléter votre compte Mon Paris</@cTitle>
+	<@cAlert type='success' title='#i18n{module.mydashboard.identity.xpage.check_identity.messageInformationsCompletedSuccessfuly}' />
+	<#assign serviceLinkUrl = service_url!homeUrl />
+	<#if service_name?has_content>
+		<#assign serviceLinkLabel = '#i18n{module.mydashboard.identity.xpage.edit_identity.labelBackToService} ' + service_name />
 	<#else>
-		<@cForm name='form-profil' id='form-profil' action='jsp/site/Portal.jsp?page=mydashboardIdentity&action=doCheckIdentity'>
-			<input type="hidden" name="token" value="${token!}">
-			<#if service_url??><input type="hidden" name="back_url" value="${service_url}"></#if>
+		<#assign serviceLinkLabel = '#i18n{module.mydashboard.identity.xpage.check_identity.labelBackToService}' />
+	</#if>
+	<@cBtn href=serviceLinkUrl label=serviceLinkLabel />
+	<script>
+		location.href = '${(service_url!homeUrl)?js_string?no_esc}';
+	</script>
+<#else>
+	<@cForm name='form-profil' id='form-profil' action='jsp/site/Portal.jsp?page=mydashboardIdentity&action=doCheckIdentity'>
+		<#if service_url??><@cInput type='hidden' name='back_url' value=service_url /></#if>
+		<@cFormRow>
+			<@cCol>
+				<@cTitle level=2>Compléter votre compte Mon Paris</@cTitle>
+				<#assign serviceMessage = (service_name!'Le service numérique') + ' requiert que vos informations soient à jour. Veuillez les compléter avant de poursuivre.' />
+				<@cAlert type='info' title=serviceMessage />
+			</@cCol>
+		</@cFormRow>
+		<#if (needCertificationFC?? && needCertificationFC) || needAttachmentCertification>
 			<@cFormRow>
 				<@cCol>
-					<@cTitle level=2>Compléter votre compte Mon Paris</@cTitle>
-					<@goToService name=(service_name)! title='Après votre connexion, vous continuerez vers:' message="${service_name!'Le service numérique'} requiert que vos informations soient à jour. Veuillez les compléter avant de poursuivre."/>
-				</@cCol>
-			</@cFormRow>
-			<#if (needCertificationFC?? && needCertificationFC) || needAttachmentCertification>
-				<@cFormRow>
-					<@cCol>
-						<@cTitle level=3>Pour certifier vos informations d'identité,<br> utilisez FranceConnect :</@cTitle>
-						<#if needAttachmentCertification>
-						<@cText class="mb-4 font-weight-bold">
-							<@cRow>
-								<@cCol cols='10' class='font-weight-bold'>
-									FranceConnect fournit automatiquement à la Ville de Paris les seules
-									informations nécessaires pour traiter votre demande.
-									<br>
-									Plus besoin de justificatifs, plus besoin d'attendre!
-								</@cCol>
-								<@cCol cols='2' class='align-content-center'>
-									<@cImg src='images/delai_fc.png'  params='width="110px"' alt='' />
-								</@cCol>
-							</@cRow>
-						</@cText>
-						</#if>
-						<@fcBtnImg label='Certifier mon compte avec' type='url' url='jsp/site/Portal.jsp?page=fccertifier&cid=${identity.customerId.value!}' /><br>
-						<@cText class=pclass>France Connect est un service proposé par l'Etat qui simplifie la vérification de vos informations en utilisant<br>vos comptes existants (Impots.gouv.fr, Ameli.fr, Laposte, etc…).<br>Seules vos données d'identité seront communiquées à la Ville de Paris, de manière sécurisée.<br>
-							<@cLink target='_blank' href="https://franceconnect.gouv.fr/" label="#i18n{themeparisfr.labelFranceConnect}" title="Plus d'informations sur FranceConnect" showTarget=true params='rel="noopener" title="Plus d\'informations sur FranceConnect [Nouvelle fenêtre]"' />
-						</@cText>
-					</@cCol> 
-				</@cFormRow> 
-				<#if needAttachmentCertification>
-					<@cRow>
-						<@cCol cols='12'>
-							<@cDivider label='Ou'  />
-						</@cCol>
-					</@cRow>
-					<@cAlert title='' >
-						<@cRow>
-							<@cCol cols='10'>
-								<p>Vous êtes dans l'impossibilité d'utiliser FranceConnect (majeur né à l'étranger, mineur .. ). 
-								<a href="jsp/site/Portal.jsp?page=attachmentrequest&view=formAttachmentRequest&appCode=${appCode!}">fournissez une pièce d'identité?</a>
-								<br>La certification de votre identité par la transmission de pièces justificatives 
-								nécessite un délai de traitement pour l'analyse de la recevabilité de vos pièces et l'étude votre dossier.</p>
+					<@cTitle level=3>Pour certifier vos informations d'identité, utilisez FranceConnect :</@cTitle>
+					<#if needAttachmentCertification>
+						<@cRow class='mb-4'>
+							<@cCol cols='10' class='fw-bold'>
+								FranceConnect fournit automatiquement à la Ville de Paris les seules informations nécessaires pour traiter votre demande.
+								Plus besoin de justificatifs, plus besoin d'attendre !
 							</@cCol>
 							<@cCol cols='2' class='align-content-center'>
-								<@cImg src='images/delai_pj.png'  params='width="110px"' alt='' />
+								<@cImg src='images/delai_fc.png' alt='' params={ 'width': '110' } />
 							</@cCol>
 						</@cRow>
-								
-					</@cAlert>
-				</#if>
-			<#else>
-				<@cRow>
-					<@cCol cols='12 col-md-6'>
-						<#list errors as error>
-							<#assign isGenderError = isGenderError?default(false) || (error?has_content && error.fieldName == "gender")>
-							<#assign isFirstnameError = isFirstnameError?default(false) || (error?has_content && error.fieldName == "firstname")>
-							<#assign isLastNameError = isLastNameError?default(false) || (error?has_content && error.fieldName == "lastName")>
-							<#assign isPreferredUsernameError = isPreferredUsernameError?default(false) || (error?has_content && error.fieldName == "preferredUsername")>
-							<#assign isBirthdateError = isBirthdateError?default(false) || (error?has_content && error.fieldName == "birthdate")>
-							<#assign isBirthplaceError = isBirthplaceError?default(false) || (error?has_content && error.fieldName == "birthplace")>
-							<#assign isBirthplaceCodeError = isBirthplaceCodeError?default(false) || (error?has_content && error.fieldName == "birthplace_code")>
-							<#assign isBirthcountryError = isBirthcountryError?default(false) || (error?has_content && error.fieldName == "birthcountry")>
-							<#assign isBirthcountryCodeError = isBirthcountryError?default(false) || (error?has_content && error.fieldName == "birthcountry_code")>
-							<#assign isAddressError = isAddressError?default(false) || (error?has_content && error.fieldName == "address")>
-							<#assign isAddressDetailError = isAddressDetailError?default(false) || (error?has_content && error.fieldName == "address_detail")>
-							<#assign isAddressPostalcodeError = isAddressPostalcodeError?default(false) || (error?has_content && error.fieldName == "address_postalcode")>
-							<#assign isAddressCityError = isAddressCityError?default(false) || (error?has_content && error.fieldName == "address_city")>
-							<#assign isMobilePhoneError = isMobilePhoneError?default(false) || (error?has_content && error.fieldName == "mobile_phone")>
-							<#assign isPhoneError = isPhoneError?default(false) || (error?has_content && error.fieldName == "phone")>
-						</#list>
-						<#if ( identity.gender.mandatory && !identity.gender.value?has_content ) || ( isGenderError?? && isGenderError) >
-							<#assign needCompletion = true>
-							<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelGenre}' for='gender' required=true>
-								<@cSelect id='gender' name='gender' class='custom-select ${classCertificate(identity.gender)!}' helpMsg='Tel qu’indiqué sur vos papiers d’identité.' params='${disableFranceConnect(identity.gender)!}' >
-									<#if genderlist??>
-										<#list genderlist as gender>
-											<#assign isSelected><#if identity.gender.value=="${gender.code}">true<#else>false</#if></#assign>
-											<@cOption label=gender.name value=gender.code selected=isSelected?boolean  /> 
-										</#list>
-									</#if>
-								</@cSelect>	
-							</@cField>
-						<#else>
-							<input type="hidden" id="gender" name="gender" value="${identity.gender.value}">
-						</#if>
-						<#if ( identity.firstname.mandatory && !identity.firstname.value?has_content ) || ( isFirstnameError?? && isFirstnameError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelFirstName}' for='firstname' required=true> 
-										<@cInput name='firstname' value=(user.dashboardIdentity.firstname.value)!'' required=true maxlength=255 helpMsg='Veuillez saisir vos prénom(s).' placeholder='Ex. Jean' class='form-control ${classCertificate(identity.firstname)!}' params=' ${disableFranceConnect(identity.firstname)!} autocomplete="off"' />
-									</@cField>
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="firstname" name="firstname" value="${identity.firstname.value!''}">
-						</#if>
-						<#if ( identity.lastName.mandatory && !identity.lastName.value?has_content ) || ( isLastNameError?? && isLastNameError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelBirthName}' for='lastName' required=true> 
-										<@cInput name='lastName' value=(user.dashboardIdentity.lastName.value)!'' required=true maxlength=255 helpMsg='Veuillez saisir  votre nom de naissance.' placeholder='Ex. Dupontel' class='form-control ${classCertificate(identity.lastName)!}' params='${disableFranceConnect(identity.lastName)!} autocomplete="off"' />
-									</@cField>									
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="lastName" name="lastName" value="${identity.lastName.value!''}">
-						</#if>
-						<#if ( identity.preferredUsername.mandatory && !identity.preferredUsername.value?has_content ) || ( isPreferredUsernameError?? && isPreferredUsernameError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelName}' for='preferredUsername' required=true> 
-										<@cInput name='preferredUsername' id='preferredUsername' value=(user.dashboardIdentity.preferredUsername.value)!'' maxlength=255 helpMsg='Veuillez saisir votre nom d\'usage, tel qu\'il apparait sur votre document d\'identit&eacute;. Si vous pr&eacute;f&eacute;rez utiliser un autre nom que votre nom de naissance.' placeholder='Ex. Dupont' class='form-control ${classCertificate(identity.preferredUsername)!}' placeholder='Ex. : Dupont' params=' ${disableFranceConnect(identity.preferredUsername)!} autocomplete="off"' />
-									</@cField>
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" type="text" id="preferredUsername" name="preferredUsername" value="${identity.preferredUsername.value!''}" >
-						</#if>
-						<#if ( identity.birthdate.mandatory && !identity.birthdate.value?has_content ) || ( isBirthdateError?? && isBirthdateError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelBirthdate}' for='birthdate' required=true> 
-										<@cInput name='birthdate' value=identity.birthdate.value!'' required=true maxlength=255 helpMsg='Veuillez saisir votre date de naissance' class='form-control ${classCertificate(identity.birthdate)!}' placeholder='Ex. : 05/11/1974' params=' ${disableFranceConnect(identity.birthdate)!}' />
-									</@cField>
-								</@cCol>
-							</@cFormRow>	
-						<#else>
-							<input type="hidden" id="birthdate" name="birthdate" value="${identity.birthdate.value!''}">
-						</#if>
-						<#assign iconRemoveAC><@parisIcon name='close' title='#i18n{portal.util.labelDelete}' /></#assign>
-						<#if ( identity.birthcountry.mandatory && !identity.birthcountry.value?has_content ) || ( isBirthcountryError?? && isBirthcountryError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol col='12 col-md-4' id='birthCountryContainer'>
-									<@cBlock id='autocompleteBirthCountryDiv'>
-										<@input type='hidden' id='birthcountry_code' name='birthcountry_code' value='${identity.birthcountryCode.value!\'\'}'/>
-										<#assign helpAC=''>
-										<#if !identity.birthdate.value?has_content><#assign helpAC><@cFormHelp id='birthcountry' label='Veuillez saisir votre date de naissance pour pouvoir modifier votre pays naissance.' /></#assign></#if>
-										<#assign iconSearchAC><@parisIcon name='search' title='#i18n{portal.util.labelSearch}' id='birthcountry-search-icon' class='lutece-autocomplete-search-icon' /></#assign>
-										<@autocompleteFO id="birthcountry" currentValue='${identity.birthcountry.value!\'\'}' name="birthcountry" searchLabel="#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthCountry}" required=true itemValueFieldName="value" suggestionsUrl="rest/geocodesclient/api/v1/countries?search=" suggestionsPath="result" itemTitleFieldNames='["value"]' minimumInputLength=3 additionnalRequestParamInputId="birthdate" copyFields='[{"inputName":"birthcountry_code","resultFieldName":"code"},{"inputName":"birthcountry","resultFieldName":"value"}]' help=helpAC iconSearch=iconSearchAC iconRemove=iconRemoveAC />
-									</@cBlock>
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="birthcountry" name="birthcountry" value="${identity.birthcountry.value!''}">
-							<input type="hidden" id="birthcountry_code" name="birthcountry_code" value="${identity.birthcountryCode.value!''}">
-						</#if>
-						<#if ( identity.birthplace.mandatory && !identity.birthplace.value?has_content ) || ( isBirthplaceError?? && isBirthplaceError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-							<@cCol col='12 col-md-4' id='birthPlaceContainer'>
-								<@cBlock id='autocompleteBirthPlaceDiv'>
-									<@input type='hidden' id='birthplace_code' name='birthplace_code' value='${identity.birthplaceCode.value!\'\'}'/>
-									<#assign helpAC=''>
-									<#assign helpACLabel>Veuillez saisir <#if !identity.birthdate.value?has_content>votre date de naissance et </#if>votre pays de naissance pour pouvoir indiquer votre ville de naissance.</#assign>
-									<#if !identity.birthcountry.value?has_content><#assign helpAC><@cFormHelp id='birthplace' label=helpACLabel /></#assign></#if>
-									<#assign iconSearchAC><@parisIcon name='search' title='#i18n{portal.util.labelSearch}' id='birthcountry-search-icon' class='lutece-autocomplete-search-icon' /></#assign>
-									<@autocompleteFO id="birthplace" currentValue='${identity.birthplace.value!\'\'}' name="birthplace" searchLabel="#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthPlace}" required=true itemValueFieldName="value" suggestionsUrl="rest/geocodesclient/api/v1/cities?search=" suggestionsPath="result" itemTitleFieldNames='["displayValue"]' minimumInputLength=3 additionnalRequestParamInputId="birthdate" copyFields='[{"inputName":"birthplace_code","resultFieldName":"code"},{"inputName":"birthplace","resultFieldName":"value"}]' help=helpAC iconSearch=iconSearchAC iconRemove=iconRemoveAC />
-								</@cBlock>
-							</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="birthplace" name="birthplace" value="${identity.birthplace.value!''}">
-							<input type="hidden" id="birthplace_code" name="birthplace_code" value="${identity.birthplaceCode.value!''}">
-						</#if>
-						<#if ( identity.address.mandatory && !identity.address.value?has_content ) || ( isAddressError?? && isAddressError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdress}' for='address' required=true> 
-										<@cInput name='address' value=identity.address.value!'' required=true maxlength=255 placeholder='Ex. : 198 rue de la Fontaine' params='aria-label="Veuillez saisir votre adresse postale"' />
-										<@errorText error_type="dashboard_identity_field_address" />
-									</@cField>
-								</@cCol>
-							</@cFormRow>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdressDetail}' for='address_detail' > 
-										<@cInput name='address_detail' value=identity.addressDetail.value!'' maxlength=255 placeholder='Ex. : Bat. A' />
-									</@cField>
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="address" name="address" value="${identity.address.value!''}">
-							<input type="hidden" id="address_detail" name="address_detail" value="${identity.addressDetail.value!''}">
-						</#if>
-						<#if ( identity.address.mandatory && !identity.address.value?has_content ) || ( identity.addressPostalcode.mandatory && !identity.addressPostalcode.value?has_content ) || ( isAddressError?? && isAddressError ) || ( isAddressPostalcodeError?? && isAddressPostalcodeError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-							<@cCol>
-								<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelPostalCode}' for='address_postalcode' required=true> 
-									<@cInput name='address_postalcode' value=identity.addressPostalcode.value!'' required=true maxlength=255 placeholder='Ex. : 75004' params='aria-label="Veuillez saisir votre code postal"' />
-								</@cField>
-							</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="address_postalcode" name="address_postalcode" value="${identity.addressPostalcode.value!''}">
-						</#if>
-						<#if ( identity.address.mandatory && !identity.address.value?has_content ) || ( identity.addressCity.mandatory && !identity.addressCity.value?has_content ) || ( isAddressError?? && isAddressError ) || ( isAddressCityError?? && isAddressCityError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-							<@cCol>
-								<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelCity}' for='address_city' required=true> 
-									<@cInput name='address_city' value=identity.addressCity.value!'' required=true maxlength=255 placeholder='Ex. : Paris' params='aria-label="Veuillez saisir votre ville"' />
-								</@cField>
-							</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="address_city" name="address_city" value="${identity.addressCity.value!''}">
-						</#if>
-						<#if (identity.mobilePhone.mandatory && !identity.mobilePhone.value?has_content) || ( isMobilePhoneError?? && isMobilePhoneError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-								<@cCol>
-									<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelMobilePhone}' for='mobile_phone' required=true> 
-										<@cInput name='mobile_phone' value=identity.mobilePhone.value!'' required=true maxlength=10 helpMsg='Veuillez saisir votre numéro de téléphone portable.' placeholder='Ex. : 06 12 34 57 89' />
-									</@cField>
-								</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="mobile_phone" name="mobile_phone" value="${identity.mobilePhone.value!''}">
-						</#if>
-						<#if ( identity.phone.mandatory && !identity.phone.value?has_content ) || ( isPhoneError?? && isPhoneError ) >
-							<#assign needCompletion = true>
-							<@cFormRow>
-							<@cCol>
-								<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelPhone}' for='phone' required=true> 
-									<@cInput name='phone' value=identity.phone.value!'' required=true maxlength=10 helpMsg='Veuillez saisir votre numéro de téléphone fixe.' placeholder='Ex. : 01 23 45 67 89' />
-								</@cField>
-							</@cCol>
-							</@cFormRow>
-						<#else>
-							<input type="hidden" id="phone" name="phone" value="${identity.phone.value!''}">
-						</#if>
-					</@cCol>
-				</@cRow>
-				<!-- Save -->
-				<@cRow class='mt-xl'>
-					<@cCol>
-						<@cBtn label='#i18n{module.mydashboard.identity.xpage.check_identity.labelButtonValidate}' />
-						<#if service_url??><@cLink href=service_url class='btn btn-link-primary ml-2' label='#i18n{portal.util.labelCancel}' /> </#if>
-					</@cCol>
-				</@cRow>
+					</#if>
+					<#assign fcUrl = 'jsp/site/Portal.jsp?page=fccertifier&cid=' + identity.customerId.value! />
+					<@fcBtnImg label='Certifier mon compte avec' type='url' url=fcUrl />
+					<@cText>France Connect est un service proposé par l'Etat qui simplifie la vérification de vos informations en utilisant vos comptes existants (Impots.gouv.fr, Ameli.fr, Laposte, etc…). Seules vos données d'identité seront communiquées à la Ville de Paris, de manière sécurisée.
+						<@cLink href='https://franceconnect.gouv.fr/' label='Qu’est-ce que FranceConnect ?' title='Plus d’informations sur FranceConnect' target='_blank' showTarget=true params={ 'rel': 'noopener' } />
+					</@cText>
+				</@cCol>
+			</@cFormRow>
+			<#if needAttachmentCertification>
+				<@cDivider label='Ou' />
+				<@cAlert type='info'>
+					<@cRow>
+						<@cCol cols='10'>
+							<@cText>Vous êtes dans l'impossibilité d'utiliser FranceConnect (majeur né à l'étranger, mineur…).
+								<@cLink href='jsp/site/Portal.jsp?page=attachmentrequest&view=formAttachmentRequest&appCode=${appCode!}' label='Fournissez une pièce d’identité' />.
+								La certification de votre identité par la transmission de pièces justificatives nécessite un délai de traitement pour l'analyse de la recevabilité de vos pièces et l'étude de votre dossier.
+							</@cText>
+						</@cCol>
+						<@cCol cols='2' class='align-content-center'>
+							<@cImg src='images/delai_pj.png' alt='' params={ 'width': '110' } />
+						</@cCol>
+					</@cRow>
+				</@cAlert>
 			</#if>
-		</@cForm>
-	</#if>
+		<#else>
+			<@cRow>
+				<@cCol cols='12 col-md-6'>
+					<#if toComplete( identity.gender, 'gender' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelGenre}' for='gender' required=true>
+							<@cSelect id='gender' name='gender' class='form-select ${isFcCertified(identity.gender)?then("fc-certified", "")}' helpMsg='Tel qu’indiqué sur vos papiers d’identité.' disabled=isFcCertified(identity.gender)>
+								<#list (genderlist![]) as gender>
+									<@cOption label=gender.name value=gender.code selected=(identity.gender.value! == gender.code) />
+								</#list>
+							</@cSelect>
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='gender' name='gender' value=identity.gender.value!'' />
+					</#if>
+					<#if toComplete( identity.firstname, 'firstname' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelFirstName}' for='firstname' required=true>
+							<@cInput name='firstname' id='firstname' value=(user.dashboardIdentity.firstname.value)!'' required=true maxlength=255 helpMsg='Veuillez saisir vos prénom(s).' placeholder='Ex. Jean' class=classCertificate(identity.firstname) disabled=isFcCertified(identity.firstname) autocomplete='off' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='firstname' name='firstname' value=identity.firstname.value!'' />
+					</#if>
+					<#if toComplete( identity.lastName, 'lastName' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelBirthName}' for='lastName' required=true>
+							<@cInput name='lastName' id='lastName' value=(user.dashboardIdentity.lastName.value)!'' required=true maxlength=255 helpMsg='Veuillez saisir votre nom de naissance.' placeholder='Ex. Dupontel' class=classCertificate(identity.lastName) disabled=isFcCertified(identity.lastName) autocomplete='off' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='lastName' name='lastName' value=identity.lastName.value!'' />
+					</#if>
+					<#if toComplete( identity.preferredUsername, 'preferredUsername' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelName}' for='preferredUsername' required=true>
+							<@cInput name='preferredUsername' id='preferredUsername' value=(user.dashboardIdentity.preferredUsername.value)!'' maxlength=255 helpMsg='Veuillez saisir votre nom d’usage, tel qu’il apparait sur votre document d’identité. Si vous préférez utiliser un autre nom que votre nom de naissance.' placeholder='Ex. : Dupont' class=classCertificate(identity.preferredUsername) disabled=isFcCertified(identity.preferredUsername) autocomplete='off' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='preferredUsername' name='preferredUsername' value=identity.preferredUsername.value!'' />
+					</#if>
+					<#if toComplete( identity.birthdate, 'birthdate' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.check_identity.generalinfo.labelBirthdate}' for='birthdate' required=true>
+							<@cInput name='birthdate' id='birthdate' value=identity.birthdate.value!'' required=true maxlength=10 helpMsg='Veuillez saisir votre date de naissance' class=classCertificate(identity.birthdate) disabled=isFcCertified(identity.birthdate) placeholder='jj/mm/aaaa' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='birthdate' name='birthdate' value=identity.birthdate.value!'' />
+					</#if>
+					<#if toComplete( identity.birthcountry, 'birthcountry' )>
+						<#assign needCompletion = true>
+						<@cBlock class='mb-3' id='autocompleteBirthCountryDiv'>
+							<@cInput type='hidden' id='birthcountry_code' name='birthcountry_code' value=identity.birthcountryCode.value!'' />
+							<@autocompleteFO id='birthcountry' currentValue=identity.birthcountry.value!'' name='birthcountry' searchLabel='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthCountry}' required=true itemValueFieldName='value' suggestionsUrl='rest/geocodesclient/api/v1/countries?search=' suggestionsPath='result' itemTitleFieldNames='["value"]' minimumInputLength=3 additionnalRequestParamInputId='birthdate' copyFields='[{"inputName":"birthcountry_code","resultFieldName":"code"},{"inputName":"birthcountry","resultFieldName":"value"}]' />
+							<@cFormHelp id='helpBirthCountry' label='Veuillez saisir votre date de naissance pour pouvoir modifier votre pays naissance.' class='d-none' />
+						</@cBlock>
+					<#else>
+						<@cInput type='hidden' id='birthcountry' name='birthcountry' value=identity.birthcountry.value!'' />
+						<@cInput type='hidden' id='birthcountry_code' name='birthcountry_code' value=identity.birthcountryCode.value!'' />
+					</#if>
+					<#if toComplete( identity.birthplace, 'birthplace' )>
+						<#assign needCompletion = true>
+						<@cInput type='hidden' id='birthplace_code' name='birthplace_code' value=identity.birthplaceCode.value!'' />
+						<@cBlock class='mb-3' id='autocompleteBirthPlaceDiv'>
+							<@autocompleteFO id='birthplace' currentValue=identity.birthplace.value!'' name='birthplace' searchLabel='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthPlace}' required=true itemValueFieldName='value' suggestionsUrl='rest/geocodesclient/api/v1/cities?search=' suggestionsPath='result' itemTitleFieldNames='["displayValue"]' minimumInputLength=3 additionnalRequestParamInputId='birthdate' copyFields='[{"inputName":"birthplace_code","resultFieldName":"code"},{"inputName":"birthplace","resultFieldName":"value"}]' />
+							<@cFormHelp id='helpBirthPlace' label='Veuillez saisir votre date de naissance et votre pays de naissance pour pouvoir indiquer votre ville de naissance.' class='d-none' />
+						</@cBlock>
+						<@cBlock class='mb-3 d-none' id='birthPlaceDiv'>
+							<@cField label='Ville de naissance' for='birthplace-free' required=true>
+								<@cInput name='birthplace' id='birthplace-free' maxlength=255 value=identity.birthplace.value!'' disabled=true />
+							</@cField>
+						</@cBlock>
+						<@cInput type='hidden' id='birthplace-empty' name='birthplace' value='' disabled=true />
+					<#else>
+						<@cInput type='hidden' id='birthplace' name='birthplace' value=identity.birthplace.value!'' />
+						<@cInput type='hidden' id='birthplace_code' name='birthplace_code' value=identity.birthplaceCode.value!'' />
+					</#if>
+					<#assign addressToComplete = toComplete( identity.address, 'address' ) />
+					<#if addressToComplete>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdress}' for='address-input' required=true>
+							<@suggestPOIInput id='address' name='address' currentValue=identity.address.value!'' required=true />
+						</@cField>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdressDetail}' for='address_detail'>
+							<@cInput name='address_detail' id='address_detail' value=identity.addressDetail.value!'' maxlength=255 placeholder='Ex. : Bat. A' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='address' name='address' value=identity.address.value!'' />
+						<@cInput type='hidden' id='address_detail' name='address_detail' value=identity.addressDetail.value!'' />
+					</#if>
+					<#if addressToComplete || toComplete( identity.addressPostalcode, 'address_postalcode' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelPostalCode}' for='address_postalcode' required=true>
+							<@cInput name='address_postalcode' id='address_postalcode' value=identity.addressPostalcode.value!'' required=true maxlength=255 placeholder='Ex. : 75004' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='address_postalcode' name='address_postalcode' value=identity.addressPostalcode.value!'' />
+					</#if>
+					<#if addressToComplete || toComplete( identity.addressCity, 'address_city' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelCity}' for='address_city' required=true>
+							<@cInput name='address_city' id='address_city' value=identity.addressCity.value!'' required=true maxlength=255 placeholder='Ex. : Paris' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='address_city' name='address_city' value=identity.addressCity.value!'' />
+					</#if>
+					<#if toComplete( identity.mobilePhone, 'mobile_phone' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelMobilePhone}' for='mobile_phone' required=true>
+							<@cInput name='mobile_phone' id='mobile_phone' value=identity.mobilePhone.value!'' required=true maxlength=10 helpMsg='Veuillez saisir votre numéro de téléphone portable.' placeholder='Ex. : 06 12 34 57 89' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='mobile_phone' name='mobile_phone' value=identity.mobilePhone.value!'' />
+					</#if>
+					<#if toComplete( identity.phone, 'phone' )>
+						<#assign needCompletion = true>
+						<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelPhone}' for='phone' required=true>
+							<@cInput name='phone' id='phone' value=identity.phone.value!'' required=true maxlength=10 helpMsg='Veuillez saisir votre numéro de téléphone fixe.' placeholder='Ex. : 01 23 45 67 89' />
+						</@cField>
+					<#else>
+						<@cInput type='hidden' id='phone' name='phone' value=identity.phone.value!'' />
+					</#if>
+				</@cCol>
+			</@cRow>
+			<@cRow class='mt-5' id='save'>
+				<@cCol>
+					<@cBtn label='#i18n{module.mydashboard.identity.xpage.check_identity.labelButtonValidate}' />
+					<#if service_url??><@cLink href=service_url class='btn btn-link ms-2' label='#i18n{portal.util.labelCancel}' /></#if>
+				</@cCol>
+			</@cRow>
+		</#if>
+	</@cForm>
+</#if>
 </@cBlock>
-<#if needCompletion == false && needCertificationFC?? && needCertificationFC == false && !needAttachmentCertification >
-<script>
-<#if service_url??>
-location.href='${(cleanUrl(service_url))!}';
-<#else>
-baseUrl= document.getElementsByTagName('base').length > 0 ? document.getElementsByTagName('base')[0].href : window.location.hostname +  window.location.pathname;
-location.href= baseUrl+'jsp/site/Portal.jsp?page=mydashboard&panel=home&cat=all#home';
-</#if>
-</script>
-</#if>
-<#if needCertificationFC?? && needCertificationFC>
-<#else>
-<script src="js/plugins/mydashboard/modules/identity/mydashboard_identity.js"></script>
-<@pageReady title='Compléter votre compte Mon Paris' hasPOI=true hasInputMask=true validator=true footerSocial=false >
-const save=$('#save');
-<#assign ruless>'login,<#if identity.preferredUsername.mandatory>preferredUsernameRequired,<#else>preferredUsername,</#if><#if identity.lastName.mandatory>lastName,<#else>lastNameNotRequired,</#if><#if identity.firstname.mandatory>firstname,<#else>firstnameNotRequired,</#if>address,address_city,<#if identity.addressPostalcode.mandatory>address_postalcode,</#if><#if identity.birthdate.mandatory>birthdateRequired,<#else>birthdate,</#if><#if identity.birthcountry.mandatory>birthcountryRequired,<#else>birthcountry,</#if><#if identity.birthplace.mandatory>birthplaceRequired,<#else>birthplace,</#if>,email,phone,mobile_phone,'</#assign>
-<@validationRules id='form-profil' rules=ruless methods=['accentCheck','checkExtension','mobilePhoneCheck','phoneCheck','noNumbers','validDate','nameFilter']  />
-<@inputMask id='birthdate' />
-<#if needCertificationFC?? && needCertificationFC>
-<#else>
-	/*  Save form management   */
-	var isSubmited=0, hasQuit=0;
-	$('.form-control').on('keyup', function(e){
-		save.show();
-	});
-	$('.form-control').on('change', function(e){
-		save.show();
-	});
-	$( "#form-profil" ).submit( function( event ) {
-	isSubmited=1;
-	});
-	window.addEventListener( 'beforeunload' , function (e) {
-	if( isSubmited==0 ){
-		if( save.is(':visible') ){
-		if( hasQuit==0 ){
-			$('.nav-dashboard').after('<div class="main-bg-color py-4"><h2 class="text-white text-center">Vos modification n\'ont pas été enregistrées,<br>êtes-vous sûr de vouloir quitter cette page ?</h2></div>');
-			hasQuit=1;
-		}
-		// Cancel the event
-		e.preventDefault();
-		// Chrome requires returnValue to be set
-		e.returnValue = '';
-		}
-	}
-	});
+<#if !mandatory_informations_saved>
+	<#if !needCompletion && !(needCertificationFC!false) && !needAttachmentCertification>
+	<script>
+		location.href = '${(service_url!homeUrl)?js_string?no_esc}';
+	</script>
+	<#elseif !(needCertificationFC!false)>
+	<@setupSuggestPOI />
+	<script src="js/plugins/mydashboard/modules/identity/identity_form.js"></script>
+	<script>
+	document.addEventListener( 'DOMContentLoaded', function( ) {
+		MYDASHBOARD_IDENTITY.initBirthFields( '${(identity.birthcountry.value!'')?js_string?no_esc}' );
+		MYDASHBOARD_IDENTITY.initAddress( );
 
-	/* Load css dynamically */
-	var loadresource = document.createElement('link');
-	loadresource.setAttribute("rel", "stylesheet");
-	loadresource.setAttribute("type", "text/css");
-	loadresource.setAttribute("href", "js/jquery/plugins/ui/css/jquery-ui.css");
-	document.getElementsByTagName("head")[0].appendChild(loadresource);
-	var jAdresse = $('#address');
-	var jAdressePostalcode =  $('#address_postalcode');
-	var jAdresseCity = $('#address_city');
-	jAdresse.suggestPOI();
-	jAdresse.bind($.suggestPOI.EVT_SELECT, function(event) {
-		//Use properties from BAN apiinput type. Would not work with suggestPOI.
-		jAdresse.val(event.poi.sourcePOI.properties.name);
-		jAdressePostalcode.val(event.poi.sourcePOI.properties.postcode);
-		jAdresseCity.val(event.poi.sourcePOI.properties.city);
-	});
-
-	<!-- Script validation des champs birthdate, birthcountry et birthplace -->
-	$("#address").on("keyup", function () {
-		$("#address_postalcode").removeClass("is-invalid");
-		$("#address_city").removeClass("is-invalid");
-	});
-
-	$("#address").blur( function(){
-		var str=$(this).val().trim(), match = str.match(/(\d{5})\s*(.*)/);
-		if (match){
-			var postalCode = match[1];
-			var city = match[2];
-			// Mise à jour des champs correspondants
-			$("#address_postalcode").val(postalCode);
-			$("#address_city").val(city);
-			// Suppression du code postal et de la ville de l'adresse
-			str = str.replace(match[0], '').trim();
-		}
-		// Mise à jour du champ adresse
-		$("#address").val(str.replace(/,$/, ''));
-	});
-
-	var birthplaceAutocompleteDiv = $("#autocompleteBirthPlaceDiv");
-	var birthplaceDiv = $('<div class="form-group" id="birthPlaceDiv">' +
-		'<label for="birthplace">Ville de naissance</label>' +
-		'<input class="form-control form-control-lg" value="${identity.birthplace.value!}" type="text" id="birthplace" name="birthplace" maxlength="255">' +
-		'</div>');
-	if ( "${identity.birthcountry.certifierCode}" == 'fccertifier' ) {
-		var birthcountryDiv = $('<div class="form-group" id="birthCountryDiv">' +
-			'<label for="birthcountry">Pays de naissance</label>' +
-			'<input class="form-control form-control-lg fc-certified" value="${identity.birthcountry.value!}" type="text" id="birthcountry" name="birthcountry" maxlength="255" disabled>' +
-			'</div>');
-		$("#autocompleteBirthCountryDiv").remove();
-		birthcountryDiv.appendTo("#birthCountryContainer");
-	}
-	if ( "${identity.birthplace.certifierCode}" == 'fccertifier' ) {
-		$("#autocompleteBirthPlaceDiv").remove();
-		birthplaceDiv.appendTo("#birthPlaceContainer");
-		$("input[name='birthplace']").addClass('fc-certified');
-		$("input[name='birthplace']").prop('disabled', true);
-	}
-	var birthCountryCodeInput = $("input[name='birthcountry_code']").val();
-	if (!isValidDate($("#birthdate").val())){
-		$("#birthcountry").find("input").prop("disabled", true);
-		$("#birthplace").find("input").prop("disabled", true);
-	} else if($("input[name='birthcountry']").val() == ''){
-		$("#birthplace").find("input").prop("disabled", true);
-	} else if($("input[name='birthcountry']").val().toUpperCase() != 'FRANCE'){
-		$("#autocompleteBirthPlaceDiv").remove();
-		birthplaceDiv.appendTo("#birthPlaceContainer");
-	}
-
-	$("#birthdate").keyup(function(){
-		if (isValidDate($(this).val())) {
-			$("#birthcountry").find("input").prop("disabled", false);
-		} else {
-			cleanBirthPlace(birthplaceAutocompleteDiv);
-			$("#birthcountry").find("input").prop("disabled", true);
-			$("#birthplace").find("input").prop("disabled", true);
-			$("input[name='birthcountry']").val('');
-			$("input[name='birthcountry_code']").val('');
-			$("#helpBirthPlace").remove();
-		}
-	});
-		
-	$("body").on('click success', function () {
-		if ( $("input[name='birthcountry_code']").val() != birthCountryCodeInput ) {
-			if ($("input[name='birthcountry']").val().toUpperCase() == 'FRANCE') {
-				cleanBirthPlace(birthplaceAutocompleteDiv);
-				$("#birthplace").find("input").prop("disabled", false);
-			} else if ($("input[name='birthcountry']").val() != '' && $("input[name='birthcountry']").val().toUpperCase() != 'FRANCE' && $("input[name='birthcountry_code']").val() != '') {
-				cleanBirthPlace(birthplaceDiv);
-			} else if ($("input[name='birthcountry']").val() == '') {
-				cleanBirthPlace(birthplaceAutocompleteDiv);
-				$("#birthplace").find("input").prop("disabled", true);
+		// Warn before leaving the page with unsaved changes
+		var form = document.getElementById( 'form-profil' );
+		var changed = false;
+		var submitted = false;
+		form.addEventListener( 'input', function( ) { changed = true; } );
+		form.addEventListener( 'change', function( ) { changed = true; } );
+		form.addEventListener( 'submit', function( ) { submitted = true; } );
+		window.addEventListener( 'beforeunload', function( event ) {
+			if ( changed && !submitted ) {
+				event.preventDefault( );
+				event.returnValue = '';
 			}
-			birthCountryCodeInput = $("input[name='birthcountry_code']").val();
-		}
-	});
-	
-	function cleanBirthPlace(divAppend) {
-		$("#birthPlaceDiv").remove();
-		$("#autocompleteBirthPlaceDiv").remove();
-		divAppend.appendTo("#birthPlaceContainer");
-		$("input[name='birthplace']").val('');
-		$("input[name='birthplace_code']").val('');
-	}
-
-	function isValidDate(dateString) {
-		if (dateString === '') { return false; }
-		return /^(?=\d)(?:(?:31(?!.(?:0?[2469]|11))|(?:30|29)(?!.0?2)|29(?=.0?2.(?:(?:(?:1[6-9]|[2-9]\d)?(?:0[48]|[2468][048]|[13579][26])|(?:(?:16|[2468][048]|[3579][26])00)))(?:\x20|$))|(?:2[0-8]|1\d|0?[1-9]))([-.\/])(?:1[012]|0?[1-9])\1(?:1[6-9]|[2-9]\d)?\d\d(?:(?=\x20\d)\x20|$))?(((0?[1-9]|1[012])(:[0-5]\d){0,2}(\x20[AP]M))|([01]\d|2[0-3])(:[0-5]\d){1,2})?$/.test(dateString);
-	}
+		} );
+	} );
+	</script>
+	</#if>
 </#if>
-</@pageReady>
-</#if>
+</@cTpl>

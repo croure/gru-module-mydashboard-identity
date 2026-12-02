@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.mydashboard.modules.identity.business;
 
+import java.io.Serializable;
+
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,8 +46,10 @@ import fr.paris.lutece.plugins.mydashboard.modules.identity.util.Constants;
  * DashboardIdentity
  *
  */
-public class DashboardIdentity
+public class DashboardIdentity implements Serializable
 {
+    private static final long serialVersionUID = 1L;
+
     private Map<String, DashboardAttribute> _mapAttributes;
     private Timestamp _lastUpdateDate;
     private Integer _nCoverage;

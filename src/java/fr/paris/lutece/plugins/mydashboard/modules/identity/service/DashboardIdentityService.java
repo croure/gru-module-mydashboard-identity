@@ -37,11 +37,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.spi.CDI;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.apache.commons.validator.routines.EmailValidator;
 
 import fr.paris.lutece.plugins.identityquality.v3.web.service.IdentityQualityService;
@@ -59,7 +66,7 @@ import fr.paris.lutece.plugins.mydashboard.modules.identity.business.DashboardId
 import fr.paris.lutece.plugins.mydashboard.modules.identity.util.Constants;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.util.DashboardIdentityUtils;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceItem;
@@ -70,11 +77,10 @@ import fr.paris.lutece.util.ReferenceList;
 /**
  * class DashboardIdentityService
  */
+@ApplicationScoped
 public class DashboardIdentityService implements IDashBoardIdentityService
 {
     
-    /** The instance od DashBoard Identity */
-    private static DashboardIdentityService _instance;   
     
     /** The Constant BEAN_SERVICE_CONTRACT_SERVICE. */
     private static final String BEAN_SERVICE_CONTRACT_SERVICE = "mydashboard-identity.serviceContract.service";
@@ -85,12 +91,30 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     private ServiceContractService _serviceContractService;
     private IdentityQualityService _identityQualityService ;
 
+    /** The bean names of the services, configurable */
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.beans.serviceContractService" )
+    private Optional<String> _strServiceContractServiceBean;
+
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.beans.identityQualityService" )
+    private Optional<String> _strIdentityQualityServiceBean;
+
+    @Inject
+    private DashboardIdentityUtils _dashboardIdentityUtils;
+
+    @Inject
+    private Instance<ServiceContractService> _serviceContractServices;
+
+    @Inject
+    private Instance<IdentityQualityService> _identityQualityServices;
+
   
     /** The lst contact mode list. */
-    private static ReferenceList _lstContactModeList;
+    private ReferenceList _lstContactModeList;
     
     /** The lst gender list. */
-    private static ReferenceList _lstGenderList;
+    private ReferenceList _lstGenderList;
     
     /** The Constant SPLIT_PATTERN. */
     private static final String SPLIT_PATTERN = ";";
@@ -98,7 +122,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     /**
      * private constructor for singleton.
      */
-    private DashboardIdentityService(  )
+    DashboardIdentityService( )
     {
     }
     
@@ -107,38 +131,45 @@ public class DashboardIdentityService implements IDashBoardIdentityService
      * Gets the single instance of DashboardIdentityService.
      *
      * @return single instance of DashboardIdentityService
+     * @deprecated inject {@link DashboardIdentityService}; kept for the artefacts that still call it
+     *             (plugin-myluteceuser-gu)
      */
+    @Deprecated( since = "8.0", forRemoval = true )
     public static IDashBoardIdentityService getInstance( )
     {
-        if ( _instance == null )
+        return CDI.current( ).select( DashboardIdentityService.class ).get( );
+    }
+
+    /**
+     * Resolves the services by their configured bean names and builds the reference lists.
+     */
+    @PostConstruct
+    void init( )
+    {
+        _serviceContractService = CdiHelper.resolve( _serviceContractServices, _strServiceContractServiceBean.orElse( BEAN_SERVICE_CONTRACT_SERVICE ) );
+        _identityQualityService = CdiHelper.resolve( _identityQualityServices, _strIdentityQualityServiceBean.orElse( BEAN_SERVICE_IDENTITY_QUALITYSERVICE ) );
+        _lstGenderList = new ReferenceList( );
+
+        int i = 0;
+
+        for ( String sItem : Constants.PROPERTY_KEY_GENDER_LIST.split( SPLIT_PATTERN ) )
         {
-            _instance = new DashboardIdentityService( );
-            _instance._serviceContractService = SpringContextService.getBean( BEAN_SERVICE_CONTRACT_SERVICE );
-            _instance._identityQualityService = SpringContextService.getBean( BEAN_SERVICE_IDENTITY_QUALITYSERVICE );
-            _lstGenderList = new ReferenceList( );
-
-            int i = 0;
-
-            for ( String sItem : Constants.PROPERTY_KEY_GENDER_LIST.split( SPLIT_PATTERN ) )
-            {
-                ReferenceItem refItm = new ReferenceItem( );
-                refItm.setName( sItem );
-                refItm.setCode( String.valueOf( i ) );
-                _lstGenderList.add( refItm );
-                i++;
-            }
-
-            _lstContactModeList = new ReferenceList( );
-
-            for ( String sItem : Constants.PROPERTY_KEY_CONTACT_MODE_LIST.split( SPLIT_PATTERN ) )
-            {
-                ReferenceItem refItm = new ReferenceItem( );
-                refItm.setName( sItem );
-                refItm.setCode( sItem );
-                _lstContactModeList.add( refItm );
-            }
+            ReferenceItem refItm = new ReferenceItem( );
+            refItm.setName( sItem );
+            refItm.setCode( String.valueOf( i ) );
+            _lstGenderList.add( refItm );
+            i++;
         }
-            return _instance;
+
+        _lstContactModeList = new ReferenceList( );
+
+        for ( String sItem : Constants.PROPERTY_KEY_CONTACT_MODE_LIST.split( SPLIT_PATTERN ) )
+        {
+            ReferenceItem refItm = new ReferenceItem( );
+            refItm.setName( sItem );
+            refItm.setCode( sItem );
+            _lstContactModeList.add( refItm );
+        }
     }
     
     
@@ -171,10 +202,10 @@ public class DashboardIdentityService implements IDashBoardIdentityService
          
          if( !StringUtils.isEmpty( strGuid ))
          {
-              identity = DashboardIdentityUtils.getInstance( ).getIdentity( strGuid );
+              identity = _dashboardIdentityUtils.getIdentity( strGuid );
          }
 
-         dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( identity, serviceContractSearchResponse );
+         dashboardIdentity = _dashboardIdentityUtils.convertToDashboardIdentity( identity, serviceContractSearchResponse );
          return dashboardIdentity;  
     }
     
@@ -189,7 +220,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
         {
             return false;
         }
-        return DashboardIdentityUtils.getInstance( ).needCertification( dashboardIdentity, serviceContractSearchResponse, listAttributesNeedFC, nLevelMin, nLevelMax );
+        return _dashboardIdentityUtils.needCertification( dashboardIdentity, serviceContractSearchResponse, listAttributesNeedFC, nLevelMin, nLevelMax );
     }
     
     @Override
@@ -198,7 +229,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
         ServiceContractSearchResponse serviceContractSearchResponse = null;
         try
         {
-            serviceContractSearchResponse = _serviceContractService.getActiveServiceContract( strApplicationCode, DashboardIdentityUtils.DASHBOARD_APP_CODE, DashboardIdentityUtils.getInstance( ).getOwnerRequestAuthor( ) );
+            serviceContractSearchResponse = _serviceContractService.getActiveServiceContract( strApplicationCode, DashboardIdentityUtils.DASHBOARD_APP_CODE, _dashboardIdentityUtils.getOwnerRequestAuthor( ) );
         } 
         catch ( IdentityStoreException e )
         {
@@ -379,7 +410,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
         	
         	for ( AttributeDefinitionDto attributeDefinitionDto : attributeDefinitionDtoList )
         	{
-        		for ( Map.Entry<String,String> attributeMatch : DashboardIdentityUtils.getInstance( ).getMapAttributeKeyMatch( ).entrySet( ) )
+        		for ( Map.Entry<String,String> attributeMatch : _dashboardIdentityUtils.getMapAttributeKeyMatch( ).entrySet( ) )
         		{
         			if ( attributeMatch.getKey( ).equals( attributeDefinitionDto.getKeyName( ) ) )
         			{
@@ -423,10 +454,10 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     @Override
 	public void updateDashboardIdentity(DashboardIdentity dashboardIdentity,boolean bUpdateOnlyManadtory,AttributeCategory attributeCategory) throws AppException
     {
-    	IdentityDto identity = DashboardIdentityUtils.getInstance( ).convertToIdentityDto( dashboardIdentity,bUpdateOnlyManadtory,attributeCategory );
+    	IdentityDto identity = _dashboardIdentityUtils.convertToIdentityDto( dashboardIdentity,bUpdateOnlyManadtory,attributeCategory );
          //do not update certifier fields
-    	 DashboardIdentityUtils.getInstance( ).filterByCertifier ( identity );
-         DashboardIdentityUtils.getInstance().updateIdentity( identity );
+    	 _dashboardIdentityUtils.filterByCertifier ( identity );
+         _dashboardIdentityUtils.updateIdentity( identity );
            	
     }
     
@@ -438,9 +469,9 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     public IdentityDto getIdentityToUpdate(DashboardIdentity dashboardIdentity,boolean bUpdateOnlyManadtory)
     {
     	
-    	IdentityDto identity = DashboardIdentityUtils.getInstance( ).convertToIdentityDto( dashboardIdentity,bUpdateOnlyManadtory );
+    	IdentityDto identity = _dashboardIdentityUtils.convertToIdentityDto( dashboardIdentity,bUpdateOnlyManadtory );
          //do not update certifier fields
-    	 DashboardIdentityUtils.getInstance( ).filterByCertifier ( identity );
+    	 _dashboardIdentityUtils.filterByCertifier ( identity );
          
     	 return identity;
            	
@@ -470,7 +501,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     public void populateDashboardIdentity ( DashboardIdentity identity, HttpServletRequest request,AttributeCategory attributeCategory )
     {
         
-    	DashboardIdentityUtils.getInstance().populateDashboardIdentity(identity, request,attributeCategory);
+    	_dashboardIdentityUtils.populateDashboardIdentity(identity, request,attributeCategory);
         
     }
     
@@ -497,7 +528,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     	
     	
     	
-    	if(DashboardIdentityUtils.getInstance().getMapAttributeKey(attributeCategory).containsKey(strAttributeKey))
+    	if(_dashboardIdentityUtils.getMapAttributeKey(attributeCategory).containsKey(strAttributeKey))
     	{
 	    	if(strAttributeKey.equals( Constants.ATTRIBUTE_DB_IDENTITY_EMAIL ) 
 	    			&& !StringUtils.isBlank(request.getParameter( strAttributeKey ))  
@@ -588,7 +619,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
                    
             try
             {
-                return _identityQualityService.searchDuplicates( duplicateSearchRequest, DashboardIdentityUtils.DASHBOARD_APP_CODE, DashboardIdentityUtils.getInstance( ).getOwnerRequestAuthor( ) );           
+                return _identityQualityService.searchDuplicates( duplicateSearchRequest, DashboardIdentityUtils.DASHBOARD_APP_CODE, _dashboardIdentityUtils.getOwnerRequestAuthor( ) );           
             }
             catch ( IdentityStoreException | AppException ex )
             {
@@ -608,7 +639,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     {
         Map<String, String> mapAttributes = new HashMap<>( );
         
-        for ( Map.Entry<String,String> attribute : DashboardIdentityUtils.getInstance( ).getMapAttributeKeyMatch( ).entrySet( ) )
+        for ( Map.Entry<String,String> attribute : _dashboardIdentityUtils.getMapAttributeKeyMatch( ).entrySet( ) )
         {
             DashboardAttribute dashboardAttribute = dashboardIdentity.getAttribute( attribute.getKey( ) );
             if( dashboardAttribute != null )
@@ -623,7 +654,7 @@ public class DashboardIdentityService implements IDashBoardIdentityService
     @Override
     public boolean existSuspiciousIdentities( DashboardIdentity dashboardIdentity, List<String> listRules )
     {
-        DuplicateSearchResponse suspiciousSearchResponse =  DashboardIdentityService.getInstance( ).getSuspiciousIdentities( dashboardIdentity, listRules ) ;
+        DuplicateSearchResponse suspiciousSearchResponse =  getSuspiciousIdentities( dashboardIdentity, listRules ) ;
 
         if( suspiciousSearchResponse != null && suspiciousSearchResponse.getStatus( ).getType( ).equals( ResponseStatusType.OK ) &&
                 CollectionUtils.isNotEmpty( suspiciousSearchResponse.getIdentities( ) ) )

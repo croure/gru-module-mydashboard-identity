@@ -35,10 +35,14 @@ package fr.paris.lutece.plugins.mydashboard.modules.identity.web;
 
 import java.util.Locale;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
 
+@ApplicationScoped
+@Named( "mydashboard-identity.identityCoordinates" )
 public class MyDashboardIdentityCoordinates extends AbstractMyDashboardIdentity
 {
 	/**
@@ -53,8 +57,7 @@ public class MyDashboardIdentityCoordinates extends AbstractMyDashboardIdentity
 	@Override
 	public String getDashboardData( HttpServletRequest request )
 	{
-		_strTemplate = TEMPLATE_DASHBOARD_COMPONENT;
-		return getData( request );
+		return getData( request, TEMPLATE_DASHBOARD_COMPONENT );
 	}
 	
 	@Override

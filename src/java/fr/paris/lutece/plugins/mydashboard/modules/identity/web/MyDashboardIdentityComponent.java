@@ -38,16 +38,17 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.avatar.service.AvatarService;
-import fr.paris.lutece.plugins.identitystore.v3.web.service.IdentityService;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.DashboardIdentity;
 import fr.paris.lutece.plugins.mydashboard.service.MyDashboardComponent;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -55,16 +56,19 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 /**
  * MyDashboardAlertsComponent
  */
+@ApplicationScoped
+@Named( "mydashboard-identity.mydashboardIdentityComponent" )
 public class MyDashboardIdentityComponent extends MyDashboardComponent
 {
-    private static final String BEAN_IDENTITYSTORE_SERVICE = "mydashboard-identity.identitystore.service";
+    private static final long serialVersionUID = 1L;
     private static final String DASHBOARD_COMPONENT_ID = "mydashboard-identity.identityComponent";
     private static final String MESSAGE_DASHBOARD_COMPONENT_DESCRIPTION = "module.mydashboard.identity.component.identity.description";
     private static final String TEMPLATE_DASHBOARD_COMPONENT = "skin/plugins/mydashboard/modules/identity/identity_component.html";
     private static final String MARK_AVATAR_URL = "avatar_url";
     private static final String MARK_IDENTITY = "identity";
 
-    private IdentityService _identityService;
+    @Inject
+    private transient DashboardIdentityUtils _dashboardIdentityUtils;
 
     /**
      * {@inheritDoc}
@@ -72,11 +76,6 @@ public class MyDashboardIdentityComponent extends MyDashboardComponent
     @Override
     public String getDashboardData( HttpServletRequest request )
     {
-
-        if ( _identityService == null )
-        {
-            _identityService = SpringContextService.getBean( BEAN_IDENTITYSTORE_SERVICE );
-        }
 
         Map<String, Object> model = new HashMap<String, Object>( );
 
@@ -86,7 +85,7 @@ public class MyDashboardIdentityComponent extends MyDashboardComponent
         {
 
             model.put( MARK_AVATAR_URL, getAvatarUrl( request ) );
-            DashboardIdentity dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( DashboardIdentityUtils.getInstance( ).getIdentity( luteceUser.getName( ) ) );
+            DashboardIdentity dashboardIdentity = _dashboardIdentityUtils.convertToDashboardIdentity( _dashboardIdentityUtils.getIdentity( luteceUser.getName( ) ) );
             model.put( MARK_IDENTITY, dashboardIdentity );
             HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_DASHBOARD_COMPONENT, LocaleService.getDefault( ), model );
 

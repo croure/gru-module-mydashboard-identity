@@ -35,29 +35,33 @@ package fr.paris.lutece.plugins.mydashboard.modules.identity.web;
 
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.identitystore.v3.web.rs.dto.common.IdentityDto;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.AttributeCategory;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.DashboardIdentity;
-import fr.paris.lutece.plugins.mydashboard.modules.identity.service.DashboardIdentityService;
+import fr.paris.lutece.plugins.mydashboard.modules.identity.service.IDashBoardIdentityService;
+import fr.paris.lutece.plugins.mydashboard.modules.identity.service.MyDashboardIdentityBeansProducer;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.util.Constants;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.util.DashboardIdentityUtils;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.html.EncodingService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.site.properties.SitePropertiesGroup;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import fr.paris.lutece.plugins.verifybackurl.service.AuthorizedUrlService;
+import fr.paris.lutece.portal.service.site.properties.ILocalizedSitePropertiesGroup;
+import fr.paris.lutece.portal.web.cdi.mvc.Models;
 import fr.paris.lutece.portal.service.util.AppLogService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
 import fr.paris.lutece.portal.util.mvc.xpage.MVCApplication;
@@ -70,7 +74,9 @@ import fr.paris.lutece.util.ReferenceList;
 /**
  * EditIdentity application
  */
-@Controller( xpageName = "editIdentity", pageTitleI18nKey = "module.mydashboard.identity.xpage.getIdentity.pageTitle", pagePathI18nKey = "module.mydashboard.identity.xpage.getIdentity.pagePath" )
+@SessionScoped
+@Named( "mydashboard-identity.xpage.editIdentity" )
+@Controller( xpageName = "editIdentity", pageTitleI18nKey = "module.mydashboard.identity.xpage.getIdentity.pageTitle", pagePathI18nKey = "module.mydashboard.identity.xpage.getIdentity.pagePath", securityTokenEnabled = true )
 public class EditIdentityXPage extends MVCApplication
 {
     /**
@@ -93,7 +99,6 @@ public class EditIdentityXPage extends MVCApplication
     private static final String MARK_EDIT_INFORMATIONS                        = "editInformations";
     private static final String MARK_EDIT_COORDINATES                         = "editCoordinates";
     private static final String MARK_ACTION_NAME                              = "actionName";
-    private static final String MARK_TOKEN                                    = "token";
     private static final String MARK_BUTTON_VALIDATE                          = "btnValidate";
     private static final String MARK_MYDASHBOARD_SITE_PROPERTIES              = "mydashboard_site_properties";
     
@@ -104,24 +109,44 @@ public class EditIdentityXPage extends MVCApplication
     private static final String MESSAGE_IDENTITY_INFOS_PAGE_TITLE = "module.mydashboard.identity.xpage.edit_identity.identity.infos.page.title";
     private static final String MESSAGE_IDENTITY_INFOS_BTN_VALIDATE = "module.mydashboard.identity.xpage.edit_identity.identity.infos.validate.button";
     
-    private static final String PROPERTY_REDIRECT_URL_CERTIFY_EMAIL_ACTION    = AppPropertiesService.getProperty( "mydashboard.identity.certify_email.action");
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.certify_email.action" )
+    private String PROPERTY_REDIRECT_URL_CERTIFY_EMAIL_ACTION;
     
-    private static final String PROPERTY_REDIRECT_MODIFY_ACCOUNT_PAGE         = AppPropertiesService.getProperty( "mydashboard.identity.suspicious.modify_account.redirect.page" );
-    private static final String PROPERTY_REDIRECT_MODIFY_ACCOUNT_VIEW         = AppPropertiesService.getProperty( "mydashboard.identity.suspicious.modify_account.redirect.view" );
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.suspicious.modify_account.redirect.page" )
+    private String PROPERTY_REDIRECT_MODIFY_ACCOUNT_PAGE;
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.suspicious.modify_account.redirect.view" )
+    private String PROPERTY_REDIRECT_MODIFY_ACCOUNT_VIEW;
 
     private static final String URL_SUSPICION_IDENTITY_COMPLETION  = "Portal.jsp?page=mydashboardIdentity&view=completeIdentity&origin=" + Constants.ORIGIN_ACTION_MODIFY_ACCOUNT;
 
     private DashboardIdentity   _dashboardIdentity;
-    private ISecurityTokenService _securityTokenService = SecurityTokenService.getInstance( );
-    private SitePropertiesGroup _dashboardPropertiesGroup = ( SitePropertiesGroup ) SpringContextService.getBean( "mydashboard-identity.sitePropertiesGroup" );
+
+    @Inject
+    private Models _models;
+
+    @Inject
+    private AuthorizedUrlService _authorizedUrlService;
+
+    @Inject
+    private IDashBoardIdentityService _dashboardIdentityService;
+
+    @Inject
+    private DashboardIdentityUtils _dashboardIdentityUtils;
+
+    @Inject
+    @Named( MyDashboardIdentityBeansProducer.BEAN_SITE_PROPERTIES_GROUP )
+    private ILocalizedSitePropertiesGroup _dashboardPropertiesGroup;
     private ReferenceList       _lstGenderList;
     
     /**
-     * Constructor
+     * Builds the reference lists (not in the constructor: CDI also calls it for the client proxy)
      */
-    public EditIdentityXPage( )
+    @PostConstruct
+    void init( )
     {
-        super( );
         
         _lstGenderList = new ReferenceList( );
 
@@ -146,7 +171,7 @@ public class EditIdentityXPage extends MVCApplication
      * @throws UserNotSignedException
      *             If the user is not logged in
      */
-    @View( value = VIEW_GET_EDIT_IDENTITY_INFORMATIONS, defaultView = true )
+    @View( value = VIEW_GET_EDIT_IDENTITY_INFORMATIONS, defaultView = true, securityTokenAction = ACTION_DO_MODIFY_IDENTITY_INFORMATIONS )
     public XPage getEditIdentityInformations( HttpServletRequest request ) throws UserNotSignedException
     {
         LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
@@ -156,39 +181,35 @@ public class EditIdentityXPage extends MVCApplication
             throw new UserNotSignedException( );
         }
         
-        IdentityDto identity = DashboardIdentityUtils.getInstance( ).getIdentity( luteceUser.getName( ) );
-        _dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( identity );
+        IdentityDto identity = _dashboardIdentityUtils.getIdentity( luteceUser.getName( ) );
+        _dashboardIdentity = _dashboardIdentityUtils.convertToDashboardIdentity( identity );
         
-        Map<String, Object> model = getModel( );
         
-        model.put( MARK_MYDASHBOARD_SITE_PROPERTIES, DatastoreService.getDataByPrefix( _dashboardPropertiesGroup.getDatastoreKeysPrefix( ) ).toMap( ) );
-        model.put( MARK_PAGE_TITLE, I18nService.getLocalizedString( MESSAGE_IDENTITY_INFOS_PAGE_TITLE, request.getLocale( ) ) );
-        model.put( MARK_IDENTITY, _dashboardIdentity );
-        model.put( MARK_GENDER_LIST, _lstGenderList );
-        model.put( MARK_EDIT_INFORMATIONS, true);
-        model.put( MARK_ACTION_NAME, "jsp/site/Portal.jsp?page=editIdentity&action=doModifyIdentityInformations" );
-        model.put( MARK_TOKEN, _securityTokenService.getToken( request, ACTION_DO_MODIFY_IDENTITY_INFORMATIONS ) );
-        model.put( MARK_BUTTON_VALIDATE, I18nService.getLocalizedString( MESSAGE_IDENTITY_INFOS_BTN_VALIDATE, request.getLocale( ) ) );
+        _models.put( MARK_MYDASHBOARD_SITE_PROPERTIES, DatastoreService.getDataByPrefix( _dashboardPropertiesGroup.getDatastoreKeysPrefix( ) ).toMap( ) );
+        _models.put( MARK_PAGE_TITLE, I18nService.getLocalizedString( MESSAGE_IDENTITY_INFOS_PAGE_TITLE, request.getLocale( ) ) );
+        _models.put( MARK_IDENTITY, _dashboardIdentity );
+        _models.put( MARK_GENDER_LIST, _lstGenderList );
+        _models.put( MARK_EDIT_INFORMATIONS, true);
+        _models.put( MARK_ACTION_NAME, "jsp/site/Portal.jsp?page=editIdentity&action=doModifyIdentityInformations" );
+        _models.put( MARK_BUTTON_VALIDATE, I18nService.getLocalizedString( MESSAGE_IDENTITY_INFOS_BTN_VALIDATE, request.getLocale( ) ) );
         
-        addMessage( request, model );
+        addMessage( request );
         
-        return getXPage( TEMPLATE_GET_VIEW_MODIFY_IDENTITY, request.getLocale( ), model );
+        return getXPage( TEMPLATE_GET_VIEW_MODIFY_IDENTITY, request.getLocale( ), _models );
     }
     
-    private void addMessage( HttpServletRequest request, Map<String, Object> model )
+    private void addMessage( HttpServletRequest request )
     {
-        String strErrorMessageInSession = DashboardIdentityUtils.getInstance( ).getMessageInSession( true, true, request );
-        String stInfoMessageInSession = DashboardIdentityUtils.getInstance( ).getMessageInSession( false, true, request );
+        String strErrorMessageInSession = _dashboardIdentityUtils.getMessageInSession( true, true, request );
+        String stInfoMessageInSession = _dashboardIdentityUtils.getMessageInSession( false, true, request );
         
         if( StringUtils.isNotEmpty( strErrorMessageInSession ) )
         {
             addError( strErrorMessageInSession, request.getLocale( ) );
-            fillCommons( model );
         }
         if( StringUtils.isNotEmpty( stInfoMessageInSession ) )
         {
             addInfo( stInfoMessageInSession, request.getLocale( ) );
-            fillCommons( model );
         }
     }
     
@@ -201,7 +222,7 @@ public class EditIdentityXPage extends MVCApplication
      * @throws UserNotSignedException
      *             If the user is not logged in
      */
-    @View( value = VIEW_GET_EDIT_IDENTITY_COORDINATES )
+    @View( value = VIEW_GET_EDIT_IDENTITY_COORDINATES, securityTokenAction = ACTION_DO_MODIFY_IDENTITY_COORDINATES )
     public XPage getEditIdentityCoordinates( HttpServletRequest request ) throws UserNotSignedException
     {
         LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
@@ -213,20 +234,18 @@ public class EditIdentityXPage extends MVCApplication
         
         if ( ( _dashboardIdentity == null ) || ( _dashboardIdentity.getConnectionId( ) == null ) || !_dashboardIdentity.getConnectionId( ).getValue( ).equals( luteceUser.getName( ) ) )
         {
-            IdentityDto identity = DashboardIdentityUtils.getInstance( ).getIdentity( luteceUser.getName( ) );
-            _dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( identity );
+            IdentityDto identity = _dashboardIdentityUtils.getIdentity( luteceUser.getName( ) );
+            _dashboardIdentity = _dashboardIdentityUtils.convertToDashboardIdentity( identity );
         }
         
-        Map<String, Object> model = getModel( );
-        model.put( MARK_MYDASHBOARD_SITE_PROPERTIES, DatastoreService.getDataByPrefix( _dashboardPropertiesGroup.getDatastoreKeysPrefix( ) ).toMap( ) );
-        model.put( MARK_PAGE_TITLE, I18nService.getLocalizedString( MESSAGE_COORDINATES_PAGE_TITLE, request.getLocale( ) ) );
-        model.put( MARK_IDENTITY, _dashboardIdentity );
-        model.put( MARK_EDIT_COORDINATES, true);
-        model.put( MARK_ACTION_NAME, "jsp/site/Portal.jsp?page=editIdentity&action=doModifyIdentityCoordinates" );
-        model.put( MARK_TOKEN, _securityTokenService.getToken( request, ACTION_DO_MODIFY_IDENTITY_COORDINATES ) );
-        model.put( MARK_BUTTON_VALIDATE, I18nService.getLocalizedString( MESSAGE_COORDINATES_BTN_VALIDATE, request.getLocale( ) ) );
+        _models.put( MARK_MYDASHBOARD_SITE_PROPERTIES, DatastoreService.getDataByPrefix( _dashboardPropertiesGroup.getDatastoreKeysPrefix( ) ).toMap( ) );
+        _models.put( MARK_PAGE_TITLE, I18nService.getLocalizedString( MESSAGE_COORDINATES_PAGE_TITLE, request.getLocale( ) ) );
+        _models.put( MARK_IDENTITY, _dashboardIdentity );
+        _models.put( MARK_EDIT_COORDINATES, true);
+        _models.put( MARK_ACTION_NAME, "jsp/site/Portal.jsp?page=editIdentity&action=doModifyIdentityCoordinates" );
+        _models.put( MARK_BUTTON_VALIDATE, I18nService.getLocalizedString( MESSAGE_COORDINATES_BTN_VALIDATE, request.getLocale( ) ) );
         
-        return getXPage( TEMPLATE_GET_VIEW_MODIFY_IDENTITY, request.getLocale( ), model );
+        return getXPage( TEMPLATE_GET_VIEW_MODIFY_IDENTITY, request.getLocale( ), _models );
     }
     
     /**
@@ -242,11 +261,6 @@ public class EditIdentityXPage extends MVCApplication
     @Action( ACTION_DO_MODIFY_IDENTITY_INFORMATIONS )
     public XPage doModifyIdentityInformations( HttpServletRequest request ) throws UserNotSignedException, AccessDeniedException
     {
-        // CSRF Token control
-        if ( !_securityTokenService.validate( request, ACTION_DO_MODIFY_IDENTITY_INFORMATIONS ) )
-        {
-            throw new AccessDeniedException( Constants.MESSAGE_ERROR_TOKEN  );
-        }
         
         LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
 
@@ -256,13 +270,13 @@ public class EditIdentityXPage extends MVCApplication
         }
         
         // fill dashboardIdentity from submitted form
-        DashboardIdentityService.getInstance( ).populateDashboardIdentity( _dashboardIdentity, request );
+        _dashboardIdentityService.populateDashboardIdentity( _dashboardIdentity, request );
         _dashboardIdentity.getGender().setMandatory( true );
         _dashboardIdentity.getLastName().setMandatory( true );
         _dashboardIdentity.getFirstname().setMandatory( true );
         _dashboardIdentity.getBirthdate().setMandatory( true );
         
-        Map<String, String> hashErros = DashboardIdentityService.getInstance( ).checkDashboardIdentityFields( _dashboardIdentity, request, false, AttributeCategory.IDENTITY_INDORMATIONS );
+        Map<String, String> hashErros = _dashboardIdentityService.checkDashboardIdentityFields( _dashboardIdentity, request, false, AttributeCategory.IDENTITY_INDORMATIONS );
         if ( !hashErros.isEmpty( ) )
         {
             hashErros.forEach( ( x, y ) -> addError( y ) );
@@ -270,17 +284,17 @@ public class EditIdentityXPage extends MVCApplication
         }
         
         //Suspicious identity
-        if( DashboardIdentityService.getInstance( ).existSuspiciousIdentities( _dashboardIdentity,DashboardIdentityUtils.getInstance( ).getAllSuspiciousIdentityRules( ) ) )
+        if( _dashboardIdentityService.existSuspiciousIdentities( _dashboardIdentity,_dashboardIdentityUtils.getAllSuspiciousIdentityRules( ) ) )
         {
-            DashboardIdentityUtils.getInstance( ).setCurrentDashboardIdentityInSession( request, _dashboardIdentity );
-            DashboardIdentityUtils.getInstance( ).setRedirectUrlAfterCompletionInSession( PROPERTY_REDIRECT_MODIFY_ACCOUNT_PAGE, PROPERTY_REDIRECT_MODIFY_ACCOUNT_VIEW, request );
+            _dashboardIdentityUtils.setCurrentDashboardIdentityInSession( request, _dashboardIdentity );
+            _dashboardIdentityUtils.setRedirectUrlAfterCompletionInSession( PROPERTY_REDIRECT_MODIFY_ACCOUNT_PAGE, PROPERTY_REDIRECT_MODIFY_ACCOUNT_VIEW, request );
             
             return redirect( request, new UrlItem( URL_SUSPICION_IDENTITY_COMPLETION ).getUrl( ) );            
         }
         
         try
         {
-            DashboardIdentityService.getInstance( ).updateDashboardIdentity( _dashboardIdentity, false, AttributeCategory.IDENTITY_INDORMATIONS );
+            _dashboardIdentityService.updateDashboardIdentity( _dashboardIdentity, false, AttributeCategory.IDENTITY_INDORMATIONS );
         }
         catch ( Exception appEx )
         {
@@ -313,11 +327,6 @@ public class EditIdentityXPage extends MVCApplication
     @Action( ACTION_DO_MODIFY_IDENTITY_COORDINATES )
     public XPage doModifyIdentityCoordinates( HttpServletRequest request ) throws UserNotSignedException, AccessDeniedException
     {
-        // CSRF Token control
-        if ( !_securityTokenService.validate( request, ACTION_DO_MODIFY_IDENTITY_COORDINATES ) )
-        {
-            throw new AccessDeniedException( Constants.MESSAGE_ERROR_TOKEN  );
-        }
         
         LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
 
@@ -327,9 +336,9 @@ public class EditIdentityXPage extends MVCApplication
         }
         
         // fill dashboardIdentity from submitted form
-        DashboardIdentityService.getInstance( ).populateDashboardIdentity( _dashboardIdentity, request );
+        _dashboardIdentityService.populateDashboardIdentity( _dashboardIdentity, request );
         
-        Map<String, String> hashErros = DashboardIdentityService.getInstance( ).checkDashboardIdentityFields( _dashboardIdentity, request, false );
+        Map<String, String> hashErros = _dashboardIdentityService.checkDashboardIdentityFields( _dashboardIdentity, request, false );
         if ( !hashErros.isEmpty( ) )
         {
             hashErros.forEach( ( x, y ) -> addError( y ) );
@@ -338,7 +347,7 @@ public class EditIdentityXPage extends MVCApplication
         
         try
         {
-            DashboardIdentityService.getInstance( ).updateDashboardIdentity( _dashboardIdentity, false, AttributeCategory.COORDINATES_INFORMATIONS );
+            _dashboardIdentityService.updateDashboardIdentity( _dashboardIdentity, false, AttributeCategory.COORDINATES_INFORMATIONS );
         }
         catch ( Exception appEx )
         {
@@ -350,14 +359,14 @@ public class EditIdentityXPage extends MVCApplication
             return redirectView( request, VIEW_GET_EDIT_IDENTITY_COORDINATES );
         }
         
-        IdentityDto identityFromRic = DashboardIdentityUtils.getInstance( ).getIdentity( luteceUser.getName( ) );
-        DashboardIdentity dashboardIdentityFromRic = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( identityFromRic );
+        IdentityDto identityFromRic = _dashboardIdentityUtils.getIdentity( luteceUser.getName( ) );
+        DashboardIdentity dashboardIdentityFromRic = _dashboardIdentityUtils.convertToDashboardIdentity( identityFromRic );
         
         if ( !_dashboardIdentity.getEmail( ).getValue( ).equals( dashboardIdentityFromRic.getEmail( ).getValue( ) ) )
         {
             String strEncodeEmail =  EncodingService.encodeUrl( _dashboardIdentity.getEmail( ).getValue( ) );
                     
-            return redirect( request, PROPERTY_REDIRECT_URL_CERTIFY_EMAIL_ACTION + "&email=" + strEncodeEmail + "&token=" + _securityTokenService.getToken( request, ACTION_TYPE_MODIFY_ACCOUNT ) );
+            return redirect( request, PROPERTY_REDIRECT_URL_CERTIFY_EMAIL_ACTION + "&email=" + strEncodeEmail );
         }
         
         // reint dashboard and check identity informations

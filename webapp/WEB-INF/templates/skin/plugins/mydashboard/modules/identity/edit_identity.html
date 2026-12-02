@@ -1,186 +1,92 @@
-<@messages errors=errors />
-<@messages infos=infos />
-<#include "include/popins.html">
+<@cTpl>
 <#include "include/certificate.html">
 <#include "include/franceconnect.html">
-<div class="row">
-    <div class="col-xs-12 col-sm-12 col-md-12">
-        <div class="box box-primary">
-            <div class="box-header">
-                <h3 class="box-title">#i18n{module.mydashboard.identity.component.identity.description}</h3>
-            </div>
-            <div class="box-body">
-                <#if service_url??>
-                    <a href="${service_url}" class="btn btn-primary">#i18n{module.mydashboard.identity.xpage.edit_identity.labelBackToService} ${service_name!'#i18n{module.mydashboard.identity.xpage.edit_identity.labelBackToService.default}'}</a>
-                </#if>
-                <#if viewMode>
-                <form class="form-horizontal" method="post" action="jsp/site/Portal.jsp?page=mydashboardIdentity&view=getModifyIdentity">
-                    <#else>
-                    <form class="form-horizontal" method="post" action="jsp/site/Portal.jsp?page=mydashboardIdentity&action=doModifyIdentity">
-                        </#if>               
-
-                        <input type="hidden" id="customerId" name="customerId" value="${identity.customerId.value!''}" />
-                        <input type="hidden" id="connectionId" name="connectionId" value="${identity.connectionId.value!''}" />       
-                        <div class="col-xs-12 col-sm-5 col-sm-offset-1">
-                            <div class="form-group">
-                                <i class="fa fa-user fa-5x" aria-hidden="true"></i>
-                            </div>
-                            <h4 class="box-title form-group">#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.label}</h4>
-                            <div class="form-group">
-                                <label class="control-label" for="gender" >#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelGenre} :</label>
-                                <#if viewMode>
-                                    <@comboWithParams name="gender" default_value="${identity.gender.value!}" additionalParameters=" id=\"gender\"  class=\"form-control\" disabled" items=genderlist />
-                                <#else>							
-                                    <@comboWithParams name="gender" default_value="${identity.gender.value!}" additionalParameters=" id=\"gender\"  class=\"form-control\" " items=genderlist  />
-                                </#if>
-                                <@certificate identity.gender />  
-                            </div>
-                            <div class="form-group">
-                                <label for="preferredUsername" >#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelName} :</label>
-                                <input class="form-control input-sm" type="text" id="preferredUsername" name="preferredUsername" value="${identity.preferredUsername.value!''}" <#if viewMode>readonly</#if>>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="lastName" >
-                                    #i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthName} 
-                                </label>
-                                <input class="form-control input-sm" type="text" id="lastName" name="lastName" value="${identity.lastName.value!}"  <#if viewMode>readonly</#if>>
-                                <@certificate identity.lastName />                           
-                            </div>
-
-                            <div class="form-group">
-                                <label class="control-label" for="firstname" >#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelFirstName} :</label>
-                                <input class="form-control" type="text" id="firstname" name="firstname" value="${identity.firstname.value!}"  <#if viewMode>readonly</#if> />
-                                <@certificate identity.firstname />  
-                            </div>
-
-                            <div class="form-group">
-                                <label class="control-label" for="birthdate" >
-                                    #i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthdate} 
-                                </label>
-                                <input class="form-control" type="text" id="birthdate" name="birthdate" value="${identity.birthdate.value!}" <#if viewMode>readonly</#if> />
-                                 <@certificate identity.birthdate />                      
-                            </div>
-                            <div class="form-group">
-                                <label class="control-label" for="birthplace" >
-                                    #i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthPlace}
-                                </label>
-                                <input class="form-control" type="text" id="birthplace" name="birthplace" value="${identity.birthplace.value!}" <#if viewMode>readonly</#if> />
-                                <@certificate identity.birthplace />
-                            </div>
-                            <div class="form-group">
-                                <label class="control-label" for="birthcountry" >
-                                    #i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthCountry}   
-                                </label>
-                                <input class="form-control" type="text" id="birthcountry" name="birthcountry" value="${identity.birthcountry.value!}" <#if viewMode>readonly</#if> />
-                                <@certificate identity.birthcountry />
-                            </div>
-                            <@displayFranceConnectCertifierButton identity/> 
-                        </div>
-                        <div class="col-xs-12 col-sm-5 col-sm-offset-1">
-                            <div>
-                                <h4 class="box-title form-group">#i18n{module.mydashboard.identity.xpage.edit_identity.address.label}</h4>
-                                <div class="form-group">
-                                    <label class="control-label" for="address" >#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdress} :</label>
-                                    <input class="form-control" type="text" id="address" name="address" value="${identity.address.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label" for="address_detail" >#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdressDetail} :</label>
-                                    <input class="form-control" type="text" id="address_detail" name="address_detail" value="${identity.addressDetail.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label" for="address_postalcode" >#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelPostalCode} :</label>
-                                    <input class="form-control" type="text" id="address_postalcode" name="address_postalcode" value="${identity.addressPostalcode.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label" for="address_city" >#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelCity} :</label>
-                                    <input class="form-control" type="text" id="address_city" name="address_city" value="${identity.addressCity.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-                            </div>
-                            <div>
-                                <br>
-                                <h4 class="box-title form-group">#i18n{module.mydashboard.identity.xpage.edit_identity.contact.label}</h4>
-                                <div class="form-group">
-                                    <label class="control-label" for="email" >#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelEmail} :</label>
-                                    <input class="form-control" type="text" id="email" name="email" value="${identity.email.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label" for="mobile_phone" >#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelMobilePhone} :</label>
-                                    <input class="form-control" type="text" id="mobile_phone" name="mobile_phone" value="${identity.mobilePhone.value!}" <#if viewMode>readonly</#if> />
-                                    <@certificate identity.mobilePhone />
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label" for="phone" >#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelPhone} :</label>
-                                    <input class="form-control" type="text" id="phone" name="phone" value="${identity.phone.value!}" <#if viewMode>readonly</#if> />
-                                </div>
-
-                            </div>
-
-                            <div>
-                                <br>
-                                <h4 class="box-title form-group">#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.label}</h4>
-                                <div class="form-group">
-                                    <label class="control-label" for="login" >#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelLogin} :</label>
-                                    <input class="form-control" type="text" id="login" name="login" value="${identity.login.value!}" readonly />
-                                </div>
-
-                                <div class="form-group">
-                                    <label class="control-label" for="password" >#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelPassword} :</label>
-                                    <input class="form-control" type="password" id="password" name="password" value="password" readonly />
-                                </div>
-                                <div class="form-group">
-                                    <#if viewMode>
-                                    <#else>
-                                    <button type="button" class="btn btn-small btn-primary"><i class="icon-ok icon-white">&nbsp;</i>&nbsp;#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelButtonModifyPassword}</button> 
-                                    </#if>
-                                </div>
-
-                            </div>
-
-                        </div>
-                        <div class="row">
-                            <div class="col-xs-12 col-sm-12">
-                                <div class="form-group text-center">
-                                    <#if viewMode>
-                                    <button type="submit" class="btn btn-small btn-primary"><i class="icon-ok icon-white">&nbsp;</i>&nbsp;#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonModify}</button> 
-                                    <#else>
-                                    <button type="submit" class="btn btn-small btn-primary"><i class="icon-ok icon-white">&nbsp;</i>&nbsp;#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonValidate}</button> 
-                                    <button class="btn btn-small" name="back" id="back" value="back" title="#i18n{portal.util.labelBack}">
-                                        <i class="icon-remove-circle">&nbsp;</i>&nbsp;#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonCancel}
-                                    </button>
-                                    </#if>
-                                </div>
-                            </div>
-                        </div>					
-                    </form>
-            </div>
-        </div>
-    </div>
-</div>
+<#include "/skin/plugins/address/modules/autocomplete/include/suggestPOI.html" />
+<#macro identityField name label value certified=false readonly=viewMode type='text'>
+	<@cField label=label for=name>
+		<@cInput name=name id=name type=type value=value readonly=readonly />
+		<#nested>
+	</@cField>
+</#macro>
+<@cContainer>
+	<#list (errors![]) as error><@cAlert type='danger' title=error.message! /></#list>
+	<#list (infos![]) as info><@cAlert type='info' title=info /></#list>
+	<@cTitle level=2>#i18n{module.mydashboard.identity.component.identity.description}</@cTitle>
+	<#if service_url??>
+		<#assign backLabel = '#i18n{module.mydashboard.identity.xpage.edit_identity.labelBackToService} ' + service_name!'#i18n{module.mydashboard.identity.xpage.edit_identity.labelBackToService.default}' />
+		<@cBtn href=service_url label=backLabel class='primary mb-3' />
+	</#if>
+	<#if viewMode>
+		<#assign formAction = 'jsp/site/Portal.jsp?page=mydashboardIdentity&view=getModifyIdentity' />
+	<#else>
+		<#assign formAction = 'jsp/site/Portal.jsp?page=mydashboardIdentity&action=doModifyIdentity' />
+	</#if>
+	<@cForm action=formAction>
+		<@cInput type='hidden' id='customerId' name='customerId' value=identity.customerId.value!'' />
+		<@cInput type='hidden' id='connectionId' name='connectionId' value=identity.connectionId.value!'' />
+		<@cRow>
+			<@cCol cols='12 col-sm-5' class='offset-sm-1'>
+				<@cBlock class='mb-3'><@cIcon name='user' class='fs-1' /></@cBlock>
+				<@cTitle level=3>#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.label}</@cTitle>
+				<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelGenre} :' for='gender'>
+					<@cSelect name='gender' id='gender' disabled=viewMode>
+						<#list genderlist as gender>
+							<@cOption label=gender.name value=gender.code selected=(gender.code == identity.gender.value!'') />
+						</#list>
+					</@cSelect>
+					<@certificate identity.gender />
+				</@cField>
+				<@identityField name='preferredUsername' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelName} :' value=identity.preferredUsername.value!'' />
+				<@identityField name='lastName' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthName}' value=identity.lastName.value!''><@certificate identity.lastName /></@identityField>
+				<@identityField name='firstname' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelFirstName} :' value=identity.firstname.value!''><@certificate identity.firstname /></@identityField>
+				<@identityField name='birthdate' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthdate}' value=identity.birthdate.value!''><@certificate identity.birthdate /></@identityField>
+				<@identityField name='birthplace' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthPlace}' value=identity.birthplace.value!''><@certificate identity.birthplace /></@identityField>
+				<@identityField name='birthcountry' label='#i18n{module.mydashboard.identity.xpage.edit_identity.generalinfo.labelBirthCountry}' value=identity.birthcountry.value!''><@certificate identity.birthcountry /></@identityField>
+				<@displayFranceConnectCertifierButton identity />
+			</@cCol>
+			<@cCol cols='12 col-sm-5' class='offset-sm-1'>
+				<@cTitle level=3>#i18n{module.mydashboard.identity.xpage.edit_identity.address.label}</@cTitle>
+				<#if viewMode>
+					<@identityField name='address' label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdress} :' value=identity.address.value!'' />
+				<#else>
+					<@cField label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdress} :' for='address-input'>
+						<@suggestPOIInput id='address' name='address' currentValue=identity.address.value!'' />
+					</@cField>
+				</#if>
+				<@identityField name='address_detail' label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelAdressDetail} :' value=identity.addressDetail.value!'' />
+				<@identityField name='address_postalcode' label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelPostalCode} :' value=identity.addressPostalcode.value!'' />
+				<@identityField name='address_city' label='#i18n{module.mydashboard.identity.xpage.edit_identity.address.labelCity} :' value=identity.addressCity.value!'' />
+				<@cTitle level=3 class='mt-4'>#i18n{module.mydashboard.identity.xpage.edit_identity.contact.label}</@cTitle>
+				<@identityField name='email' label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelEmail} :' value=identity.email.value!'' />
+				<@identityField name='mobile_phone' label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelMobilePhone} :' value=identity.mobilePhone.value!''><@certificate identity.mobilePhone /></@identityField>
+				<@identityField name='phone' label='#i18n{module.mydashboard.identity.xpage.edit_identity.contact.labelPhone} :' value=identity.phone.value!'' />
+				<@cTitle level=3 class='mt-4'>#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.label}</@cTitle>
+				<@identityField name='login' label='#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelLogin} :' value=identity.login.value!'' readonly=true />
+				<@identityField name='password' label='#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelPassword} :' value='password' readonly=true type='password' />
+				<#if !viewMode>
+					<@cBtn label='#i18n{module.mydashboard.identity.xpage.edit_identity.authentication.labelButtonModifyPassword}' type='button' class='primary btn-sm mb-3' />
+				</#if>
+			</@cCol>
+		</@cRow>
+		<@cRow>
+			<@cCol class='text-center'>
+				<#if viewMode>
+					<@cBtn label='#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonModify}' class='primary'><@cIcon name='check' /></@cBtn>
+				<#else>
+					<@cBtn label='#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonValidate}' class='primary'><@cIcon name='check' /></@cBtn>
+					<@cBtn label='#i18n{module.mydashboard.identity.xpage.edit_identity.labelButtonCancel}' class='secondary' id='back' params={ 'name': 'back', 'value': 'back', 'title': '#i18n{portal.util.labelBack}' } />
+				</#if>
+			</@cCol>
+		</@cRow>
+	</@cForm>
+</@cContainer>
 <#if !viewMode>
-<script type="text/javascript" src="jsp/site/plugins/address/modules/autocomplete/SetupSuggestPOI.js.jsp"></script>
-<script type="text/javascript" src="js/plugins/address/modules/autocomplete/jQuery.suggestPOI.js"></script>
-<script type="text/javascript" src="js/jquery/plugins/ui/jquery.ui.custom-autocomplete.min.js"></script>
-<script type="text/javascript">
-
-    //load css dynamically
-    var loadresource = document.createElement('link');
-    loadresource.setAttribute("rel", "stylesheet");
-    loadresource.setAttribute("type", "text/css");
-    loadresource.setAttribute("href", "js/jquery/plugins/ui/css/jquery-ui.css");
-    document.getElementsByTagName("head")[0].appendChild(loadresource);
-
-    $(window).load(function () {
-        var jAdresse = $('#address');
-        var jAdressePostalcode = $('#address_postalcode');
-        var jAdresseCity = $('#address_city');
-        jAdresse.suggestPOI();
-        jAdresse.bind($.suggestPOI.EVT_SELECT, function (event) {
-            //Use properties from BAN apiinput type. Would not work with suggestPOI.
-            jAdresse.val(event.poi.sourcePOI.properties.name);
-            jAdressePostalcode.val(event.poi.sourcePOI.properties.postcode);
-            jAdresseCity.val(event.poi.sourcePOI.properties.city);
-        });
-    });
+<@setupSuggestPOI />
+<script src="js/plugins/mydashboard/modules/identity/identity_form.js"></script>
+<script>
+document.addEventListener( 'DOMContentLoaded', function( ) {
+	MYDASHBOARD_IDENTITY.initAddress( );
+} );
 </script>
 </#if>
+</@cTpl>

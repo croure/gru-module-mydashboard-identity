@@ -36,7 +36,11 @@ package fr.paris.lutece.plugins.mydashboard.modules.identity.web.rsclient;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+import jakarta.enterprise.inject.spi.CDI;
 
 import fr.paris.lutece.plugins.identitystore.v3.web.rs.dto.common.AttributeDto;
 import fr.paris.lutece.plugins.identitystore.v3.web.rs.dto.common.IdentityDto;
@@ -162,8 +166,8 @@ public class IdentityRestClientServiceTest extends LuteceTestCase
         
       
         
-        DashboardIdentity dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( qualifiedIdentity );
-        IdentityDto identityDto2 = DashboardIdentityUtils.getInstance( ).convertToIdentityDto( dashboardIdentity,false );
+        DashboardIdentity dashboardIdentity = CDI.current( ).select( DashboardIdentityUtils.class ).get( ).convertToDashboardIdentity( qualifiedIdentity );
+        IdentityDto identityDto2 = CDI.current( ).select( DashboardIdentityUtils.class ).get( ).convertToIdentityDto( dashboardIdentity,false );
 
         for ( AttributeDto att : identityDto2.getAttributes( ) )
         {

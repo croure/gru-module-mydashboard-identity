@@ -42,9 +42,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Map.Entry;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.spi.CDI;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -65,7 +71,7 @@ import fr.paris.lutece.plugins.identitystore.web.exception.IdentityStoreExceptio
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.AttributeCategory;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.DashboardAttribute;
 import fr.paris.lutece.plugins.mydashboard.modules.identity.business.DashboardIdentity;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -79,9 +85,9 @@ import fr.paris.lutece.util.url.UrlItem;
  * class to help managing identity feature
  *
  */
+@ApplicationScoped
 public class DashboardIdentityUtils
 {
-    private static DashboardIdentityUtils _instance;   
     private static final String BEAN_IDENTITYSTORE_SERVICE = "mydashboard-identity.identitystore.service";
     //For matching on DBAttributes and Identity store attributes
     private static Map<String,String> _mapAttributeKeyMatch;
@@ -97,6 +103,14 @@ public class DashboardIdentityUtils
     
     
     private IdentityService _identityService;
+
+    /** The bean name of the identity store service, configurable */
+    @Inject
+    @ConfigProperty( name = "mydashboard.identity.beans.identityService" )
+    private Optional<String> _strIdentityServiceBean;
+
+    @Inject
+    private Instance<IdentityService> _identityServices;
     public static final String DASHBOARD_APP_CODE = AppPropertiesService.getProperty( Constants.PROPERTY_APPLICATION_CODE );
     static {
         _mapAttributeKeyMatch = new HashMap<String,String>( );
@@ -127,8 +141,6 @@ public class DashboardIdentityUtils
         _mapAttributeKeyMatch.put(Constants.ATTRIBUTE_DB_IDENTITY_LOGIN, Constants.PROPERTY_KEY_LOGIN );
         
     }
-    private static ReferenceList _lstContactModeList;
-    private static ReferenceList _lstGenderList;
     private static final String SPLIT_PATTERN = ";";
     private static final String SESSION_DASHBOARD_IDENTITY = "dashboardIdentity";
     private static final String SESSION_REDIRECT_URL = "redirectUrl";
@@ -139,40 +151,30 @@ public class DashboardIdentityUtils
     /**
      * private constructor for singleton
      */
-    private DashboardIdentityUtils(  )
+    DashboardIdentityUtils( )
     {
     }
     
+    /**
+     * Gets the instance of DashboardIdentityUtils.
+     *
+     * @return the instance
+     * @deprecated inject {@link DashboardIdentityUtils}; kept for the artefacts that still call it
+     *             (plugin-myluteceuser-gu, module-notifygru-usergu, module-workflow-usergu)
+     */
+    @Deprecated( since = "8.0", forRemoval = true )
     public static DashboardIdentityUtils getInstance( )
     {
-        if ( _instance == null )
-        {
-            _instance = new DashboardIdentityUtils( );
-            _instance._identityService = SpringContextService.getBean( BEAN_IDENTITYSTORE_SERVICE );
-            _lstGenderList = new ReferenceList( );
+        return CDI.current( ).select( DashboardIdentityUtils.class ).get( );
+    }
 
-            int i = 0;
-
-            for ( String sItem : Constants.PROPERTY_KEY_GENDER_LIST.split( SPLIT_PATTERN ) )
-            {
-                ReferenceItem refItm = new ReferenceItem( );
-                refItm.setName( sItem );
-                refItm.setCode( String.valueOf( i ) );
-                _lstGenderList.add( refItm );
-                i++;
-            }
-
-            _lstContactModeList = new ReferenceList( );
-
-            for ( String sItem : Constants.PROPERTY_KEY_CONTACT_MODE_LIST.split( SPLIT_PATTERN ) )
-            {
-                ReferenceItem refItm = new ReferenceItem( );
-                refItm.setName( sItem );
-                refItm.setCode( sItem );
-                _lstContactModeList.add( refItm );
-            }
-        }
-            return _instance;
+    /**
+     * Resolves the identity store service by its configured bean name.
+     */
+    @PostConstruct
+    void init( )
+    {
+        _identityService = CdiHelper.resolve( _identityServices, _strIdentityServiceBean.orElse( BEAN_IDENTITYSTORE_SERVICE ) );
     }
     
     
@@ -542,7 +544,7 @@ public class DashboardIdentityUtils
         }
         catch( IdentityStoreException | AppException infe )
         {
-            AppLogService.error( "Identity App Exception for :" + strConnectionId, infe );
+            AppLogService.error( "Identity App Exception for : {}", strConnectionId, infe );
             identity=new IdentityDto();
     	    identity.setConnectionId(strConnectionId);
             
@@ -606,6 +608,8 @@ public class DashboardIdentityUtils
         } catch ( AppException | IdentityStoreException e )
         {
             AppLogService.error( "Error when creating or updating the identity for connectionId {}", identity.getConnectionId( ),e );
+            // The callers tell the user the identity was not saved: the failure must reach them
+            throw new AppException( "Error when creating or updating the identity for connectionId " + identity.getConnectionId( ), e );
         }
         	
     }
@@ -801,7 +805,7 @@ public class DashboardIdentityUtils
      */
     public DashboardIdentity initMandatoryAttributeForCompletionIdentity( DashboardIdentity completionIdentity, String strOriginActionCompletion )
     {
-        for ( Map.Entry<String, String> attribute : DashboardIdentityUtils.getInstance( ).getMapAttributeKeyMatch( ).entrySet( ) )
+        for ( Map.Entry<String, String> attribute : getMapAttributeKeyMatch( ).entrySet( ) )
         {            
             switch ( Integer.parseInt( strOriginActionCompletion ) )
             {

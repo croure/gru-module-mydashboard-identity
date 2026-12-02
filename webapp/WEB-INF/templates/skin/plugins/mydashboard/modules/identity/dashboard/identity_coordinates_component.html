@@ -1,14 +1,14 @@
-<div class="container p-sm-3">
-	<div id="form-check-account" class="row">
-		<div class="col-sm-12 col-md-8">
-			<h2 class="h1">Coordonnées</h1>
-			<p>Téléphones: <b>${identity.mobilePhone.value!'test'}06 12 34 57 89</b></p>
-			<p><b>${identity.phone.value!'test'}01 23 45 67 89</b></p>
-			<p>Adresse: <b>${identity.address.value!'test'}23 rue Jean de la Fontaine</b></p>
-			<p><b>${identity.addressDetail.value!'test'}Batiment A</b></p>
-			<p><b>${identity.addressPostalcode.value!'test'} ${identity.addressCity.value!'test'} 75018 PARIS</b></p>
-			<p>Courriel de contact: ${identity.email.value!''}</p>
-			<a href="#" class="p-0 text-underline text-left">Modifier vos coordonnées</a>
-		</div>
-	</div>
-</div>
+<@cContainer class='p-sm-3'>
+	<@cRow id='form-check-account'>
+		<@cCol cols='sm-12 col-md-8'>
+			<@cTitle level=2 class='h1'>Coordonnées</@cTitle>
+			<@cText>Téléphones : <strong>${identity.mobilePhone.value!''}</strong></@cText>
+			<@cText><strong>${identity.phone.value!''}</strong></@cText>
+			<@cText>Adresse : <strong>${identity.address.value!''}</strong></@cText>
+			<@cText><strong>${identity.addressDetail.value!''}</strong></@cText>
+			<@cText><strong>${identity.addressPostalcode.value!''} ${identity.addressCity.value!''}</strong></@cText>
+			<@cText>Courriel de contact : ${identity.email.value!''}</@cText>
+			<@cLink href='jsp/site/Portal.jsp?page=editIdentity&view=getEditIdentityCoordinates' label='Modifier vos coordonnées' class='p-0 text-decoration-underline text-start' />
+		</@cCol>
+	</@cRow>
+</@cContainer>

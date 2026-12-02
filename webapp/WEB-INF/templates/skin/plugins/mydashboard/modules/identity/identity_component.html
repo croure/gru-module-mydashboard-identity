@@ -1,8 +1,7 @@
-<form class="form-inline" method="post"  action="jsp/site/Portal.jsp?page=mydashboardIdentity&view=viewIdentity">
-    <fieldset>  
-        <legend>#i18n{module.mydashboard.identity.component.identity.description}</legend>
-    <div class="control-group">
-        <button type="submit" class="btn btn-small btn-primary"><i class="icon-ok icon-white">&nbsp;</i>&nbsp;#i18n{module.mydashboard.identity.component.identity.labelButtonManage}</button> 
-    </div>
-    </fieldset>
-</form>
+<@cForm action='jsp/site/Portal.jsp?page=mydashboardIdentity&view=getViewIdentity'>
+	<@cFieldset legend='#i18n{module.mydashboard.identity.component.identity.description}'>
+		<@cBtn label='#i18n{module.mydashboard.identity.component.identity.labelButtonManage}' class='primary btn-sm'>
+			<@cIcon name='check' />
+		</@cBtn>
+	</@cFieldset>
+</@cForm>

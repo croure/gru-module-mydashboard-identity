@@ -33,13 +33,17 @@
  */ 
 package fr.paris.lutece.plugins.mydashboard.modules.identity.business;
 
+import java.io.Serializable;
+
 import java.util.Date;
 
 /**
  * This is the business class for the object DashboardAttribute
  */ 
-public class DashboardAttribute
+public class DashboardAttribute implements Serializable
 {
+    private static final long serialVersionUID = 1L;
+
     // Variables declarations 
     private String _strKey;
     private String _strValue;

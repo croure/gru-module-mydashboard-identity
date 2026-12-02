@@ -36,7 +36,8 @@ package fr.paris.lutece.plugins.mydashboard.modules.identity.web;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -61,11 +62,20 @@ public abstract class AbstractMyDashboardIdentity extends MyDashboardComponent
 	
 	private static final String MARK_IDENTITY = "identity";
 	
-	public String _strTemplate;
-	
-	private DashboardIdentity _dashboardIdentity;
-	
-	public String getData( HttpServletRequest request )
+	@Inject
+	private transient DashboardIdentityUtils _dashboardIdentityUtils;
+
+	/**
+	 * Renders the identity of the signed-in user with a template. The component is shared by every request: the
+	 * template and the identity are not kept in fields.
+	 *
+	 * @param request
+	 *            the request
+	 * @param strTemplate
+	 *            the template
+	 * @return the HTML, empty when no user is signed in
+	 */
+	public String getData( HttpServletRequest request, String strTemplate )
 	{
 	    LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
 	    
@@ -76,12 +86,12 @@ public abstract class AbstractMyDashboardIdentity extends MyDashboardComponent
 	    
 		Map<String, Object> model = new HashMap<>( );
 		
-		IdentityDto identity = DashboardIdentityUtils.getInstance( ).getIdentity( luteceUser.getName( ) );
-        _dashboardIdentity = DashboardIdentityUtils.getInstance( ).convertToDashboardIdentity( identity );
+		IdentityDto identity = _dashboardIdentityUtils.getIdentity( luteceUser.getName( ) );
+        DashboardIdentity dashboardIdentity = _dashboardIdentityUtils.convertToDashboardIdentity( identity );
         
-        model.put( MARK_IDENTITY, _dashboardIdentity );
+        model.put( MARK_IDENTITY, dashboardIdentity );
 		
-		HtmlTemplate template = AppTemplateService.getTemplate( _strTemplate, LocaleService.getDefault( ), model );
+		HtmlTemplate template = AppTemplateService.getTemplate( strTemplate, LocaleService.getDefault( ), model );
 
         return template.getHtml( );
 	}
